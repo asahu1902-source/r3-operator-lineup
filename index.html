@@ -1091,7 +1091,23 @@
  #pageDashboard .profile-big-container {gap:1px;}
  #pageDashboard .relay-photo-change {display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;color:#d0eeeb;cursor:pointer;}
  #pageDashboard .relay-photo-change svg {box-sizing:content-box;padding:6px;border:1px solid #557985;border-radius:50%;background:#193e50;}
-}</style></head>
+}</style><style id="auto-duty-card-layout">
+#pageAdminAutoDutyConfig .auto-duty-card[id^="autoDutyModeRow"] {
+  container-type: inline-size;
+}
+#pageAdminAutoDutyConfig .auto-duty-card.active[id^="autoDutyModeRow"] {
+  border: 3px solid #15803d !important;
+}
+@container (max-width: 44rem) {
+  #pageAdminAutoDutyConfig .auto-duty-mode-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #pageAdminAutoDutyConfig .auto-duty-mode-controls {
+    justify-content: flex-start;
+  }
+}
+</style></head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
   <input type="file" id="filePhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
