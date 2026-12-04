@@ -4658,6 +4658,9 @@
             return;
           }
           adminPopupShown.add(id);
+          supervisorLastApplied = supervisorPollSequence;
+          const rest = displayedBroadcast.filter(m => m.id !== id);
+          if (rest.length !== displayedBroadcast.length) { if (rest.length) openBroadcastMessageModal(rest); else closeBroadcastMessageModal(); }
           window.adminSupervisorMessages_ = res.messages || [];
           renderAdminSupervisorMessages_(window.adminSupervisorMessages_);
         });
@@ -6303,17 +6306,40 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       }
     }
 
+    let supervisorPollSequence = 0;
+    let supervisorLastApplied = 0;
+    let displayedBroadcast = [];
     function checkSupervisorMessages() {
-      const s = document.createElement('script');
-      const operatorName = localStorage.getItem(STORAGE_KEY) || '';
-      s.src = `${SCRIPT_URL}?action=getOperatorMessages&name=${encodeURIComponent(operatorName)}&callback=handleSupervisorMessagesPoll&t=${Date.now()}`;
-      document.head.appendChild(s);
+      const user = localStorage.getItem(STORAGE_KEY) || '';
+      const sequence = ++supervisorPollSequence;
+      const callback = 'relayMessagePoll_' + sequence;
+      const script = document.createElement('script');
+      const cleanup = () => { clearTimeout(timer); delete window[callback]; script.remove(); };
+      const timer = setTimeout(cleanup, 30000);
+      script.onerror = cleanup;
+      window[callback] = res => {
+        cleanup();
+        if (sequence <= supervisorLastApplied || user !== (localStorage.getItem(STORAGE_KEY) || '') || !res || res.status !== 'success') return;
+        supervisorLastApplied = sequence;
+        window.handleSupervisorMessagesPoll(res);
+      };
+      script.src = SCRIPT_URL + '?action=getOperatorMessages&name=' + encodeURIComponent(user) + '&callback=' + callback + '&t=' + Date.now();
+      document.head.appendChild(script);
     }
 
     const adminPopupShown = new Set();
     window.handleSupervisorMessagesPoll = function(res) {
       if (!res || res.status !== "success" || !res.supervisorMessages) return;
       let msgs = res.supervisorMessages;
+      const nowMs = Date.now();
+      const eligible = m => m && (m.type !== 'operator_message' ||
+        (m.adminSeen !== true && m.timestamp > nowMs - 86400000 && m.timestamp <= nowMs));
+      if (displayedBroadcast.length) {
+        const available = new Set(msgs.filter(eligible).map(m => typeof m === 'string' ? m : m.id));
+        const remaining = displayedBroadcast.filter(m => available.has(m.id));
+        if (!remaining.length) closeBroadcastMessageModal();
+        else if (remaining.length !== displayedBroadcast.length) openBroadcastMessageModal(remaining);
+      }
       if (isAshokAdminSession_()) {
         const modal = document.getElementById('broadcastMessageModal');
         if (modal && modal.style.display === 'flex') return;
@@ -6322,7 +6348,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
           && m.timestamp > now - 86400000 && m.timestamp <= now && !adminPopupShown.has(m.id));
         if (unread.length) {
           unread.forEach(m => adminPopupShown.add(m.id));
-          openBroadcastMessageModal(unread.map(m => m.text).join('\n\n'));
+          openBroadcastMessageModal(unread);
           return;
         }
         msgs = msgs.filter(m => !m || m.type !== 'operator_message');
@@ -6331,14 +6357,14 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
 
       const rawLatest = msgs[msgs.length - 1];
       const latestMsg = typeof rawLatest === 'string' ? { id: rawLatest, text: rawLatest } : rawLatest;
-      if (!latestMsg || !latestMsg.text) return;
+      if (!eligible(latestMsg) || !latestMsg.text) return;
       const operatorName = (localStorage.getItem(STORAGE_KEY) || 'operator').trim().toLowerCase();
       const dismissedKey = 'dismissed_sup_msg_' + operatorName;
       const lastDismissed = localStorage.getItem(dismissedKey) || "";
 
       if (latestMsg.id && latestMsg.id !== lastDismissed) {
         localStorage.setItem(dismissedKey, latestMsg.id);
-        openBroadcastMessageModal(latestMsg.text);
+        openBroadcastMessageModal([latestMsg]);
       }
     };
 
@@ -6422,12 +6448,15 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       });
     }
 
-    function openBroadcastMessageModal(text) {
+    function openBroadcastMessageModal(messages) {
+      displayedBroadcast = messages;
+      const text = messages.map(m => m.text).join("\n\n");
       document.getElementById('broadcastMessageText').innerText = text || "";
       document.getElementById('broadcastMessageModal').style.display = 'flex';
     }
 
     function closeBroadcastMessageModal() {
+      displayedBroadcast = [];
       document.getElementById('broadcastMessageModal').style.display = 'none';
     }
 
