@@ -8385,6 +8385,21 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
 #withdrawNotice a {background:#086750;color:white;text-decoration:none}
 #withdrawNotice button {background:#e5efee;color:#18343d}
 #withdrawNotice a[hidden] {display:none!important}
+#withdrawNotice {
+  position:fixed; inset:0; margin:auto; height:fit-content;
+  max-height:calc(100% - 2rem); overflow:auto;
+  padding:clamp(20px,5vw,28px); border-radius:18px;
+  box-shadow:0 18px 60px rgba(6,35,46,.28);
+}
+#withdrawNoticeTitle {display:block;font-size:1.3rem;line-height:1.3;color:#104638}
+#withdrawNoticeTitle::before {
+  content:"";display:block;margin-bottom:14px;width:32px;height:4px;
+  background:#14826a;border-radius:3px;
+}
+#withdrawNotice p {margin:10px 0 20px;overflow-wrap:anywhere}
+#withdrawNotice .notice-actions {align-items:stretch}
+#withdrawNotice .notice-actions > * {min-height:44px;text-align:center}
+#withdrawNoticeSend {flex:1 1 auto}
 @media (pointer:fine) {
   input[type=date]:enabled:not([readonly]) {position:relative}
   input[type=date]:enabled:not([readonly])::-webkit-calendar-picker-indicator {
