@@ -1107,12 +1107,14 @@
     justify-content: flex-start;
   }
 }
-</style><style>#adminAppLeaveRows .app-leave-status.approved { color: #14532d !important; background: transparent !important; }</style><style>#adminRegisterRows .admin-reg-entry-state{color:#264451!important;font-size:14px;font-weight:600}</style></head>
+</style><style>#adminAppLeaveRows .app-leave-status.approved { color: #14532d !important; background: transparent !important; }</style><style>#pageAdminDutyRegister #adminRegisterRows td .admin-reg-entry-state, body #adminRegisterRows td span.admin-reg-entry-state {color:#101820!important;-webkit-text-fill-color:#101820!important;opacity:1!important;font-size:15px!important;font-weight:700!important}</style><style>#adminSubmitPrompt::backdrop{background:rgba(12,32,42,.62)}</style></head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
   <input type="file" id="filePhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
   <div id="customToast">✅ <span id="toastMsg">Submitted successfully!</span></div>
-  <div id="adminConfirmModal" class="admin-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle" onclick="if(event.target===this)resolveAdminConfirm_(false)">
+  <dialog id="adminSubmitPrompt" aria-labelledby="adminSubmitQuestion" style="position:fixed;inset:0;margin:auto;width:min(25rem,90vw);height:fit-content;padding:22px;border:1px solid #96b1ad;border-radius:14px;background:white;color:#12343a">
+<strong id="adminSubmitQuestion">Are you sure you want to submit your duty?</strong>
+<div class="admin-confirm-actions"><button type="button" autofocus class="admin-confirm-cancel" onclick="this.closest('dialog').close()">No</button><button type="button" class="admin-confirm-ok" onclick="this.closest('dialog').close();adminSubmitPositionLineupToRegister()">Yes</button></div></dialog><div id="adminConfirmModal" class="admin-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle" onclick="if(event.target===this)resolveAdminConfirm_(false)">
     <div class="admin-confirm-card"><div id="adminConfirmTitle" class="admin-confirm-title">Please confirm</div><div id="adminConfirmMessage" class="admin-confirm-message"></div><div class="admin-confirm-actions"><button type="button" class="admin-confirm-cancel" onclick="resolveAdminConfirm_(false)">Cancel</button><button type="button" id="adminConfirmAccept" class="admin-confirm-ok" onclick="resolveAdminConfirm_(true)">Continue</button></div></div>
   </div>
   <!-- PWA INSTALL CARD: isolated from existing application logic -->
@@ -1439,7 +1441,7 @@
       <div class="top-actions-bar">
         <button class="btn-back" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button>
         <button class="refresh-icon-btn" id="adminDutyRefreshBtn" onclick="loadAdminDutyConfirm()"><span class="ref-symbol">🔄</span> Refresh</button>
-        <button class="admin-reg-submit-lineup" onclick="adminSubmitPositionLineupToRegister()">⬇ Submit Duty</button>
+        <button class="admin-reg-submit-lineup" type="button" onclick="document.getElementById('adminSubmitPrompt').showModal()">⬇ Submit Duty</button>
       </div>
 
       <div class="admin-duty-head">
@@ -4007,7 +4009,7 @@
 
     async function adminSubmitPositionLineupToRegister() {
       if (!isAshokAdminSession_()) { showCustomAlert('Admin session expired. Please login again.'); return; }
-      if (!await showAdminConfirm_('Submit duty?', 'Are you sure you want to submit your duty?', 'Yes', false)) return;
+      
       const btn = document.querySelector('.admin-reg-submit-lineup');
       if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
       const send = overwrite => {
