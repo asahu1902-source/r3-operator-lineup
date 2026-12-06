@@ -1107,7 +1107,7 @@
     justify-content: flex-start;
   }
 }
-</style><style>#adminAppLeaveRows .app-leave-status.approved { color: #14532d !important; background: transparent !important; }</style></head>
+</style><style>#adminAppLeaveRows .app-leave-status.approved { color: #14532d !important; background: transparent !important; }</style><style>#adminRegisterRows .admin-reg-entry-state{color:#264451!important;font-size:14px;font-weight:600}</style></head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
   <input type="file" id="filePhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
@@ -3717,9 +3717,12 @@
     function fetchAdminDutyRegisterHistory_(){const data=window.adminDutyHistoryData_;if(!data)return;const name=document.getElementById('drHistoryName').value,month=document.getElementById('drHistoryMonth').value,year=document.getElementById('drHistoryYear').value,from=document.getElementById('drHistoryFrom').value,to=document.getElementById('drHistoryTo').value;const rows=(window.adminDutyHistoryRows_||[]).filter(r=>{if(from||to){if((from&&r.isoDate<from)||(to&&r.isoDate>to))return false;}else{if(month&&r.isoDate.slice(0,7)!==month)return false;if(year&&r.isoDate.slice(0,4)!==year)return false;}if(name&&!r.cells.some(x=>String(x).toLowerCase()===name.toLowerCase()))return false;return true;});window.adminDutyHistoryFiltered_=rows;renderAdminDutyHistory_(rows);document.getElementById('drHistoryCount').textContent=rows.length+' / '+(data.totalRows||0)+' dates';document.getElementById('drHistoryStatus').textContent=rows.length+' matching Duty Register date rows loaded.';}
     function renderAdminDutyHistory_(rows){const d=window.adminDutyHistoryData_||{},head=document.getElementById('drHistoryHead'),body=document.getElementById('drHistoryBody');head.innerHTML='<tr>'+['Date','Day'].concat(d.positions||[]).map(x=>'<th>'+escapeAdminDutyText_(x)+'</th>').join('')+'</tr>';if(!rows.length){body.innerHTML='<tr><td colspan="'+(2+(d.positions||[]).length)+'">No rows match these filters.</td></tr>';return;}body.innerHTML=rows.map(r=>{const selected=r.isoDate===window.adminDutyHistorySelectedIso_,editing=r.isoDate===window.adminDutyHistoryEditingIso_,highlight=r.isoDate===window.adminDutyHistoryHighlightIso_,latest=r.isoDate===window.adminDutyHistoryLatestIso_;return '<tr data-iso="'+r.isoDate+'" class="'+(selected?'selected ':'')+(highlight?'saved-highlight ':'')+(latest?'latest-data-row':'')+'" onclick="selectDutyHistoryRow_(this.dataset.iso)"><td>'+escapeAdminDutyText_(r.date)+'</td><td>'+escapeAdminDutyText_(r.day)+'</td>'+(r.cells||[]).map((v,i)=>'<td>'+ (editing?'<select data-history-index="'+i+'" onclick="event.stopPropagation()"><option value="">—</option>'+['OT','H','M'].concat(d.operators||[]).map(o=>'<option value="'+escapeAdminDutyText_(o)+'"'+(String(o).toLowerCase()===String(v).toLowerCase()?' selected':'')+'>'+escapeAdminDutyText_(o)+'</option>').join('')+'</select>':escapeAdminDutyText_(v||'—'))+'</td>').join('')+'</tr>';}).join('');if(window.adminDutyHistoryLatestIso_&&rows.some(r=>r.isoDate===window.adminDutyHistoryLatestIso_)){requestAnimationFrame(()=>{const row=Array.from(body.querySelectorAll('tr[data-iso]')).find(el=>el.dataset.iso===window.adminDutyHistoryLatestIso_);if(row)row.scrollIntoView({block:'nearest',inline:'nearest'});});}}
     function selectDutyHistoryRow_(iso){window.adminDutyHistorySelectedIso_=iso;renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistoryStatus').textContent='Selected '+(window.adminDutyHistoryRows_||[]).find(r=>r.isoDate===iso)?.date+'.';}
-    function editSelectedDutyHistoryRow_(){if(!window.adminDutyHistorySelectedIso_){showCustomAlert('Select a date row first.');return;}window.adminDutyHistoryEditingIso_=window.adminDutyHistorySelectedIso_;renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistorySave').disabled=false;document.getElementById('drHistoryStatus').textContent='Edit the selected row, then click Save changes.';}
-    function clearSelectedDutyHistoryRow_(){if(!window.adminDutyHistorySelectedIso_){showCustomAlert('Select a date row first.');return;}const row=(window.adminDutyHistoryRows_||[]).find(r=>r.isoDate===window.adminDutyHistorySelectedIso_);if(!row)return;row.cells=(row.cells||[]).map(()=> '');window.adminDutyHistoryEditingIso_=row.isoDate;renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistorySave').disabled=false;document.getElementById('drHistoryStatus').textContent='Position cells cleared for '+row.date+'. Date and Day stay. Click Save changes.';}
-    function saveSelectedDutyHistoryRow_(){const iso=window.adminDutyHistoryEditingIso_;if(!iso){showCustomAlert('Choose Edit or Clear for a date row first.');return;}const row=(window.adminDutyHistoryRows_||[]).find(r=>r.isoDate===iso);if(!row)return;const tr=Array.from(document.querySelectorAll('#drHistoryBody tr')).find(x=>x.dataset.iso===iso);if(tr){const sels=Array.from(tr.querySelectorAll('select[data-history-index]'));if(sels.length)row.cells=sels.map(e=>e.value);}const entries=(window.adminDutyHistoryData_.positions||[]).map((position,i)=>({position,value:row.cells[i]||''}));const btn=document.getElementById('drHistorySave');btn.disabled=true;btn.innerHTML='<span class="admin-save-progress-ring"><span>…</span></span> Saving…';requestAdminDutyRegister_('saveAdminDutyRegister',{date:iso,entries:JSON.stringify(entries)},function(r){btn.disabled=false;btn.textContent='Save changes';if(!r||r.status!=='success'){document.getElementById('drHistoryStatus').textContent=(r&&r.message)||'Could not save the selected row.';return;}row.cells=entries.map(x=>x.value);window.adminDutyHistoryEditingIso_='';window.adminDutyHistoryHighlightIso_=iso;updateLatestDutyHistoryRow_();renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistoryStatus').textContent='✓ Saved to Duty Register · '+(r.dateText||row.date);});}
+    async function editSelectedDutyHistoryRow_(){if(!window.adminDutyHistorySelectedIso_){showCustomAlert('Select a date row first.');return;}if (!await showAdminConfirm_('Edit selected row?', 'Duty date: ' + (window.adminDutyHistorySelectedIso_), 'Yes', false)) return;
+      window.adminDutyHistoryEditingIso_=window.adminDutyHistorySelectedIso_;renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistorySave').disabled=false;document.getElementById('drHistoryStatus').textContent='Edit the selected row, then click Save changes.';}
+    async function clearSelectedDutyHistoryRow_(){if(!window.adminDutyHistorySelectedIso_){showCustomAlert('Select a date row first.');return;}const row=(window.adminDutyHistoryRows_||[]).find(r=>r.isoDate===window.adminDutyHistorySelectedIso_);if(!row)return;if (!await showAdminConfirm_('Clear position entries for this date?', 'Duty date: ' + (row.date || row.isoDate), 'Yes', true)) return;
+      row.cells=(row.cells||[]).map(()=> '');window.adminDutyHistoryEditingIso_=row.isoDate;renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistorySave').disabled=false;document.getElementById('drHistoryStatus').textContent='Position cells cleared for '+row.date+'. Date and Day stay. Click Save changes.';}
+    async function saveSelectedDutyHistoryRow_(){const iso=window.adminDutyHistoryEditingIso_;if(!iso){showCustomAlert('Choose Edit or Clear for a date row first.');return;}const row=(window.adminDutyHistoryRows_||[]).find(r=>r.isoDate===iso);if(!row)return;if (!await showAdminConfirm_('Save changes to Duty Register?', 'Duty date: ' + (row.date || iso), 'Yes', false)) return;
+      const tr=Array.from(document.querySelectorAll('#drHistoryBody tr')).find(x=>x.dataset.iso===iso);if(tr){const sels=Array.from(tr.querySelectorAll('select[data-history-index]'));if(sels.length)row.cells=sels.map(e=>e.value);}const entries=(window.adminDutyHistoryData_.positions||[]).map((position,i)=>({position,value:row.cells[i]||''}));const btn=document.getElementById('drHistorySave');btn.disabled=true;btn.innerHTML='<span class="admin-save-progress-ring"><span>…</span></span> Saving…';requestAdminDutyRegister_('saveAdminDutyRegister',{date:iso,entries:JSON.stringify(entries)},function(r){btn.disabled=false;btn.textContent='Save changes';if(!r||r.status!=='success'){document.getElementById('drHistoryStatus').textContent=(r&&r.message)||'Could not save the selected row.';return;}row.cells=entries.map(x=>x.value);window.adminDutyHistoryEditingIso_='';window.adminDutyHistoryHighlightIso_=iso;updateLatestDutyHistoryRow_();renderAdminDutyHistory_(window.adminDutyHistoryFiltered_||[]);document.getElementById('drHistoryStatus').textContent='✓ Saved to Duty Register · '+(r.dateText||row.date);});}
     async function downloadAdminDutyRegisterPdf_(btn){if(btn){btn.disabled=true;btn.textContent='Preparing PDF…';}try{await loadSubmittedDutyPdfLibraries_();const d=window.adminDutyHistoryData_||{},rows=window.adminDutyHistoryFiltered_||[],doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(15,35,54);doc.text('Duty Register',7,10);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(rows.length+' date rows · '+new Date().toLocaleDateString('en-IN'),7,14);doc.autoTable({head:[['Date','Day'].concat(d.positions||[])],body:rows.map(r=>[r.date,r.day].concat(r.cells||[])),startY:18,margin:{left:6,right:6,bottom:7},theme:'grid',styles:{font:'helvetica',fontStyle:'bold',fontSize:6.2,cellPadding:1,overflow:'linebreak',valign:'middle'},headStyles:{fillColor:[17,41,64],textColor:[255,230,77],fontStyle:'bold',fontSize:6.2},alternateRowStyles:{fillColor:[241,246,250]},columnStyles:{0:{cellWidth:22},1:{cellWidth:20}},rowPageBreak:'avoid',showHead:'everyPage'});doc.save('Duty-Register-History.pdf');}catch(e){showCustomAlert('PDF could not be created. Please check the connection and try again.');}finally{if(btn){btn.disabled=false;btn.textContent='📄 Download PDF · A4';}}}
 
     function openAdminDutyRegister(btn) {
@@ -3906,7 +3909,7 @@
       const confirmed = await showAdminConfirm_(
         'Clear all positions for ' + dateText + '?',
         'This clears every position in the selected date on this page. It does not change other dates or the date/day columns. Click Save assignments afterward to write the blank positions to Duty Register.',
-        'Clear positions', true
+        'Yes', true
       );
       if (!confirmed) return;
       editAdminDutyRegister();
@@ -3930,15 +3933,7 @@
       const positions = Array.isArray(data.positions) ? data.positions : [];
       if (!lineup.length || !positions.length) { showCustomAlert('No position assignment is available in the upper table for this date.'); return; }
       const controls = Array.from(document.querySelectorAll('#adminRegisterRows select'));
-      const currentDraft = controls.some(select => select.value && select.value !== '__CLEAR__');
-      if (currentDraft) {
-        const accepted = await showAdminConfirm_(
-          'Add assignment from the upper table?',
-          'This replaces the lower table entries with the assignment shown above for ' + String(data.dateText || date) + '. It does not save to Duty Register until you press Save assignments.',
-          'Add assignment', false
-        );
-        if (!accepted) return;
-      }
+      if (!await showAdminConfirm_('Add assignment?', 'Copy the lineup into the assignments for ' + (data.dateText || date) + '?', 'Yes', false)) return;
       const normalizePosition = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const byPosition = new Map();
       lineup.forEach(item => {
@@ -3971,7 +3966,7 @@
       document.getElementById('adminRegisterStatus').textContent = 'Assignment copied from the upper table for ' + String(data.dateText || date) + '. Press Save assignments to write it to Duty Register.';
     }
 
-    function saveAdminDutyRegister() {
+    async function saveAdminDutyRegister() {
       if (!isAshokAdminSession_()) { showCustomAlert('Admin session expired. Please login again.'); return; }
       if (!validateAdminDutyRegister_()) return;
       const date = document.getElementById('adminRegisterDate').value;
@@ -3979,6 +3974,7 @@
         showCustomAlert('Load the selected date before saving. No Duty Register data was changed.');
         return;
       }
+      if (!await showAdminConfirm_('Save assignments?', 'Save the assignments for ' + date + ' to Duty Register?', 'Yes', false)) return;
       const entries = Array.from(document.querySelectorAll('#adminRegisterRows select')).map((el, i) => {
         const previous = String(window.adminDutyRegisterData.entries[i].value || '');
         const value = el.value === '__CLEAR__' ? '' : (el.value || previous);
@@ -4011,6 +4007,7 @@
 
     async function adminSubmitPositionLineupToRegister() {
       if (!isAshokAdminSession_()) { showCustomAlert('Admin session expired. Please login again.'); return; }
+      if (!await showAdminConfirm_('Submit duty?', 'Are you sure you want to submit your duty?', 'Yes', false)) return;
       const btn = document.querySelector('.admin-reg-submit-lineup');
       if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
       const send = overwrite => {
@@ -6548,7 +6545,9 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
         accept.classList.toggle('danger', !!danger);
         window.adminConfirmResolver_ = resolve;
         modal.classList.add('open');
-        accept.focus();
+        const cancel = modal.querySelector(".admin-confirm-cancel");
+        cancel.textContent = acceptText === "Yes" ? "No" : "Cancel";
+        if (acceptText === "Yes") cancel.focus(); else accept.focus();
       });
     }
 
