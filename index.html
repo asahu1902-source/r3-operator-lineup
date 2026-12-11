@@ -1113,7 +1113,7 @@
 #pageDashboard #groupUnread[hidden]{display:none!important}
 @keyframes chatPulse {0%,100%{transform:scale(.96)}50%{transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){#pageDashboard #groupUnread{animation:none}}
-</style><style>#pageAdminOperatorHistory :is(#gapFilters,#shiftFilters){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;align-items:end}:is(#gapFilters,#shiftFilters) [hidden]{display:none!important}:is(#gapFilters,#shiftFilters) :is(select,input){width:100%;min-width:0;box-sizing:border-box}:is(#adminOhGapResult,#adminOhShiftResult) .admin-operator-history-table-wrap{overflow-x:auto}:is(#adminOhGapResult,#adminOhShiftResult) :is(td,th){white-space:nowrap!important}</style><style>:is(#adminOhGapResult,#adminOhShiftResult) .admin-operator-history-result-title{margin:20px 0 10px;color:#153e47;font-size:17px}:is(#adminOhGapResult,#adminOhShiftResult) .admin-operator-history-table-wrap{max-height:55vh;overflow:auto}:is(#adminOhGapResult,#adminOhShiftResult) th{position:sticky;top:0;z-index:1}:is(#adminOhGapResult,#adminOhShiftResult) table{min-width:max-content;width:100%;table-layout:auto}:is(#gapPdf,#shiftPdf){min-height:44px}</style></head>
+</style><style>#pageAdminOperatorHistory :is(#gapFilters,#shiftFilters,#repeatFilters){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;align-items:end}:is(#gapFilters,#shiftFilters,#repeatFilters) [hidden]{display:none!important}:is(#gapFilters,#shiftFilters,#repeatFilters) :is(select,input){width:100%;min-width:0;box-sizing:border-box}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-table-wrap{overflow-x:auto}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) :is(td,th){white-space:nowrap!important}</style><style>:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-result-title{margin:20px 0 10px;color:#153e47;font-size:17px}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-table-wrap{max-height:55vh;overflow:auto}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) th{position:sticky;top:0;z-index:1}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) table{min-width:max-content;width:100%;table-layout:auto}:is(#gapPdf,#shiftPdf,#repeatPdf){min-height:44px}</style></head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
   <input type="file" id="filePhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
@@ -1968,6 +1968,7 @@
           <button class="admin-operator-history-tab" type="button" role="tab" id="adminOhTabIndividual" aria-controls="adminOhPanelIndividual" aria-selected="false" onclick="switchAdminOperatorHistoryTab_('individual',this)">Individual Duty History</button>
           <button class="admin-operator-history-tab" type="button" role="tab" id="adminOhTabGap" aria-controls="adminOhPanelGap" aria-selected="false" onclick="switchAdminOperatorHistoryTab_('gap',this)">Duty Gap Analysis</button>
           <button class="admin-operator-history-tab" type="button" role="tab" id="adminOhTabShift" aria-controls="adminOhPanelShift" aria-selected="false" onclick="switchAdminOperatorHistoryTab_('shift',this)">Shift Wise Analysis</button>
+<button class="admin-operator-history-tab" type="button" role="tab" id="adminOhTabRepeat" aria-controls="adminOhPanelRepeat" aria-selected="false" onclick="switchAdminOperatorHistoryTab_('repeat',this)">Repeated Position History</button>
         </div>
         <section id="adminOhPanelGap" class="admin-operator-history-panel" role="tabpanel" aria-labelledby="adminOhTabGap" hidden>
 <div class="admin-operator-history-result-title">Duty Gap Analysis</div>
@@ -1992,6 +1993,17 @@
 <div class="admin-operator-history-field"><label for="shiftChoice">Shift</label><select id="shiftChoice"><option value="">All Shifts</option><option>A</option><option>B</option><option>C</option></select></div><button type="submit" class="admin-operator-history-fetch">Fetch Data</button>
 <button type="button" class="admin-operator-history-pdf" id="shiftPdf" disabled onclick="downloadAdminOperatorHistoryPdf_(this)">Download PDF</button></form>
 <p class="admin-operator-history-note">Machine 1 and 2 count as Machine 1. Reliever 1 and 2 count as Reliever 1. Select All Shifts for the A, B and C breakdown.</p><div id="adminOhShiftResult" aria-live="polite"></div></section>
+<section id="adminOhPanelRepeat" class="admin-operator-history-panel" role="tabpanel" aria-labelledby="adminOhTabRepeat" hidden>
+<div class="admin-operator-history-result-title">Repeated Position History</div>
+<form id="repeatFilters" class="admin-operator-history-filters" onsubmit="event.preventDefault();loadAdminOperatorHistory_()" oninput="updateGapFilters()" onchange="updateGapFilters()"><div class="admin-operator-history-field"><label for="repeatOperator">Operator</label><select id="repeatOperator"><option>All Operators</option></select></div>
+<div class="admin-operator-history-field"><label for="repeatPeriod">Period</label><select id="repeatPeriod"><option value="month">Month and Year</option><option value="range">Date Range</option></select></div>
+<div class="admin-operator-history-field"><label for="repeatMonth">Month</label><select id="repeatMonth"></select></div>
+<div class="admin-operator-history-field"><label for="repeatYear">Year</label><select id="repeatYear"></select></div>
+<div class="admin-operator-history-field"><label for="repeatStart">Start Date</label><input type="date" required id="repeatStart"></div>
+<div class="admin-operator-history-field"><label for="repeatEnd">End Date</label><input type="date" required id="repeatEnd"></div>
+<div class="admin-operator-history-field"><label for="repeatChoice">Shift</label><select id="repeatChoice"><option value="">All Shifts</option><option>A</option><option>B</option><option>C</option></select></div><button type="submit" class="admin-operator-history-fetch">Fetch Data</button>
+<button type="button" class="admin-operator-history-pdf" id="repeatPdf" disabled onclick="downloadAdminOperatorHistoryPdf_(this)">Download PDF</button></form>
+<p class="admin-operator-history-note">Machine 1 and 2 count as Machine 1. Reliever 1 and 2 count as Reliever 1. Weeks run Monday to Sunday. Only repeat dates in the selected period count. Earlier duties in the same week are shown for context.</p><div id="adminOhRepeatResult" aria-live="polite"></div></section>
 <section id="adminOhPanelOperator" class="admin-operator-history-panel" role="tabpanel" aria-labelledby="adminOhTabOperator">
           <div class="admin-operator-history-result-title">Operator wise history</div>
           <div class="admin-operator-history-filters"><div class="admin-operator-history-field"><label for="adminOhOperator">Select Operator</label><select id="adminOhOperator"><option value="">Loading operators…</option></select></div><div class="admin-operator-history-field"><label for="adminOhOperatorDate">Select Planning Date · optional</label><input id="adminOhOperatorDate" type="date"></div><button class="admin-operator-history-fetch" type="button" onclick="loadAdminOperatorHistory_()">Fetch Data</button></div>
@@ -5572,6 +5584,10 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       if (content) content.innerHTML = html;
     }
 
+    function isRegisterReport(view) {
+      return ['gap','shift','repeat'].includes(view);
+    }
+
     function gapField(id) {
       return document.getElementById(adminOperatorHistoryActiveView_() + id);
     }
@@ -5614,7 +5630,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
         return position;
     }
 
-    function dutyGapTables(matches, operators, positions, filter) {
+    function dutyGapTables(matches, operators, positions, filter, details) {
       const columns = [...new Set(positions.map(gapPositionLabel))];
       const counts = new Map(operators.map(name => [name, Array(columns.length).fill(0)]));
       for (const [name, position] of matches) {
@@ -5638,6 +5654,32 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
           renderAdminOperatorHistoryTable_(headings, rows.map(row => row.map(String)), 'No matching duties for these filters.');
       }
       const byShift = filter && 'shift' in filter;
+      if (filter && filter.repeat) {
+        const history = details.map(group => [
+          group.name,group.shift,group.position,formatDateToDDMMYYYY(group.weekStart),
+          formatDateToDDMMYYYY(group.weekEnd),Array.from(group.dates,formatDateToDDMMYYYY).join(', '),
+          group.dates.size,group.repeats
+        ]);
+        const months = [];
+        const cursor = new Date(filter.start.slice(0,7) + '-01T00:00:00Z');
+        while (cursor.toISOString().slice(0,7) <= filter.end.slice(0,7)) {
+          months.push(cursor.toISOString().slice(0,7));
+          cursor.setUTCMonth(cursor.getUTCMonth()+1);
+        }
+        const labels = months.map(month => new Date(month+'-01').toLocaleDateString('en-GB',
+          {month:'short',year:'numeric',timeZone:'UTC'}));
+        const monthly = new Map(operators.map(name => [name,Array(months.length).fill(0)]));
+        for (const [name,position,date] of matches) {
+          monthly.get(name)[months.indexOf(date.slice(0,7))]++;
+        }
+        const monthRows = totals.map(row => [row[0],...monthly.get(row[0]),row[row.length-1]]);
+        return section('1. Repeated Position History - Total Repeats: ' + matches.length,
+          ['Operator','Shift','Position','Week Start','Week End','Duty Dates','Duties','Repeats'],history) +
+          section('2. Position-wise Repeat Count',['Operator',...columns,'Total'],totals) +
+          section('3. Month-wise Repeat Count',['Operator',...labels,'Total'],monthRows) +
+          section('4. Highest to Lowest',['Rank','Operator','Total Repeats'],ranking);
+      }
+
       let detail;
       if (byShift) {
         const history = matches.map(([name,position,date,day,shift]) => [name,date,day,shift,position]);
@@ -5667,6 +5709,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     function dutyGapMatches(rows, positions, names, filter) {
       const matches = [];
       const previous = new Map();
+      const weeks = new Map();
       const gapPositions = positions.map(gapPositionLabel);
       const missingDates = new Set();
       const byShift = 'shift' in filter;
@@ -5685,6 +5728,28 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
           if (!names.has(key)) names.set(key,raw);
           const name = names.get(key);
           if (filter.operator !== 'All Operators' && filter.operator.toLowerCase() !== key) return;
+          if (filter.repeat) {
+            if (date > filter.end) return;
+            const monday = day - (new Date(date).getUTCDay() + 6) % 7;
+            const weekStart = new Date(monday * 86400000).toISOString().slice(0,10);
+            const weekEnd = new Date((monday + 6) * 86400000).toISOString().slice(0,10);
+            if (weekEnd < filter.start) return;
+            if (!shift) { missingDates.add(date); return; }
+            if (filter.shift && filter.shift !== shift[1]) return;
+            const id = JSON.stringify([weekStart,shift[1],position,key]);
+            if (!weeks.has(id)) {
+              weeks.set(id,{name,position,weekStart,weekEnd,shift:shift[1],dates:new Set(),repeats:0});
+            }
+            const group = weeks.get(id);
+            if (group.dates.has(date)) return;
+            group.dates.add(date);
+            if (group.dates.size > 1 && date >= filter.start) {
+              group.repeats++;
+              matches.push([name,position,date]);
+            }
+            return;
+          }
+
           const pair = position + '|' + key;
           const last = previous.get(pair);
           previous.set(pair,{day,date});
@@ -5703,12 +5768,13 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
           }
         });
       }
-      return {matches, missing:missingDates.size};
+      const details = Array.from(weeks.values()).filter(group => group.repeats > 0);
+      return {matches, details, missing:missingDates.size};
     }
 
     function renderDutyGaps(data) {
       const view = adminOperatorHistoryActiveView_();
-      const byShift = view === 'shift';
+      const byShift = view === 'shift' || view === 'repeat';
       const target = gapField('Filters').parentElement.querySelector('[aria-live]');
       const status = document.getElementById('adminOperatorHistoryStatus');
       const rows = data.rows || [];
@@ -5718,7 +5784,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       const range = gapField('Period').value === 'range';
       const month = gapField('Year').value + '-' + gapField('Month').value;
       const filter = {
-        operator:gapField('Operator').value, ...(byShift ? {shift:gapField('Choice').value} : {condition:gapField('Condition').value, days:gapField('Days').valueAsNumber}),
+        repeat:view === 'repeat', operator:gapField('Operator').value, ...(byShift ? {shift:gapField('Choice').value} : {condition:gapField('Condition').value, days:gapField('Days').valueAsNumber}),
         start:range ? gapField('Start').value : month+'-01',
         end:range ? gapField('End').value : month+'-31'
       };
@@ -5729,7 +5795,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       }
       const names = new Map((data.operators || []).map(name=>[name.trim().toLowerCase(),name.trim()]));
       for (const key of gapMarkers) names.delete(key);
-      const {matches, missing} = dutyGapMatches(rows,data.positions,names,filter);
+      const {matches, details, missing} = dutyGapMatches(rows,data.positions,names,filter);
       if (byShift && missing) status.textContent += " Dates without a valid shift excluded: " + missing;
       const operators = ['All Operators',...Array.from(names.values()).sort()];
       adminOperatorHistorySetOptions_(gapField('Operator').id,operators,'All Operators');
@@ -5738,7 +5804,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
         return;
       }
       const selected = filter.operator === 'All Operators' ? operators.slice(1) : [filter.operator];
-      target.innerHTML = dutyGapTables(matches, selected, data.positions, filter);
+      target.innerHTML = dutyGapTables(matches, selected, data.positions, filter, details);
       gapField('Pdf').disabled = false;
       window.adminOperatorHistoryFetchedData_ = data;
       window.adminOperatorHistoryFetchedView_ = view;
@@ -5752,7 +5818,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
 
     function switchAdminOperatorHistoryTab_(view, button) {
       document.querySelectorAll('#pageAdminOperatorHistory .admin-operator-history-tab').forEach(function(tab) { var active = tab === button; tab.setAttribute('aria-selected', String(active)); });
-      document.querySelectorAll('#pageAdminOperatorHistory [role="tabpanel"]').forEach(function(panel) { panel.hidden = panel.id !== ({operator:'adminOhPanelOperator',position:'adminOhPanelPosition',dates:'adminOhPanelDates',left:'adminOhPanelLeft',individual:'adminOhPanelIndividual',gap:'adminOhPanelGap',shift:'adminOhPanelShift'}[view]); });
+      document.querySelectorAll('#pageAdminOperatorHistory [role="tabpanel"]').forEach(function(panel) { panel.hidden = panel.id !== ({operator:'adminOhPanelOperator',position:'adminOhPanelPosition',dates:'adminOhPanelDates',left:'adminOhPanelLeft',individual:'adminOhPanelIndividual',gap:'adminOhPanelGap',shift:'adminOhPanelShift',repeat:'adminOhPanelRepeat'}[view]); });
       window.adminOperatorHistoryView_ = view;
       loadAdminOperatorHistory_();
     }
@@ -5784,9 +5850,9 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
     function loadAdminOperatorHistory_(button) {
       var view=adminOperatorHistoryActiveView_(),seq=(window.adminOperatorHistoryRequestSeq_||0)+1;window.adminOperatorHistoryRequestSeq_=seq;window.adminOperatorHistoryFetchedData_=null;window.adminOperatorHistoryFetchedView_='';var pdfButton=document.getElementById('adminOperatorHistoryPdfBtn');if(pdfButton)pdfButton.disabled=true;
-      var refresh=button||document.getElementById('adminOperatorHistoryRefresh'),status=document.getElementById('adminOperatorHistoryStatus'),target=document.getElementById({operator:'adminOhOperatorResult',position:'adminOhPositionResult',dates:'adminOhDatesResult',left:'adminOhLeftResult',individual:'adminOhIndividualResult',gap:'adminOhGapResult',shift:'adminOhShiftResult'}[view]);
+      var refresh=button||document.getElementById('adminOperatorHistoryRefresh'),status=document.getElementById('adminOperatorHistoryStatus'),target=document.getElementById({operator:'adminOhOperatorResult',position:'adminOhPositionResult',dates:'adminOhDatesResult',left:'adminOhLeftResult',individual:'adminOhIndividualResult',gap:'adminOhGapResult',shift:'adminOhShiftResult',repeat:'adminOhRepeatResult'}[view]);
       if(refresh){refresh.disabled=true;refresh.setAttribute('aria-busy','true');}
-      if(status)status.textContent='Loading '+({operator:'operator history',position:'position due ranking',dates:'date-wise position history',left:'left position records',individual:'individual duty history',gap:'duty gap analysis',shift:'shift history'}[view])+'…';
+      if(status)status.textContent='Loading '+({operator:'operator history',position:'position due ranking',dates:'date-wise position history',left:'left position records',individual:'individual duty history',gap:'duty gap analysis',shift:'shift history',repeat:'repeated position history'}[view])+'…';
       if(target)target.innerHTML='<div class="admin-duty-loading"><div class="admin-load-ring" role="progressbar" aria-label="Loading Operator History" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--load-progress:0%"><i class="admin-load-orbit"></i><span>0%</span></div><div class="admin-duty-loading-copy"><div class="admin-duty-loading-title">Loading Operator History</div><div class="admin-duty-loading-sub">Estimated progress while waiting for Google Sheets.</div></div></div>';
       var refreshIcon=refresh&&refresh.querySelector('.oh-spin'); if(refreshIcon)refreshIcon.classList.add('spinning');
       const ring = target && target.querySelector('.admin-load-ring');
@@ -5802,14 +5868,14 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
         if (seq !== window.adminOperatorHistoryRequestSeq_) { clearInterval(progressTimer); return; }
         showProgress(Math.min(95, Math.round(95 * (1 - Math.exp(-(Date.now() - started) / 6500)))));
       }, 250);
-      if((view==='gap'||view==='shift')) { prepareGapFilters(); gapField('Pdf').disabled = true; }
-      const requestHistory = (view==='gap'||view==='shift') ? requestDutyGaps : requestAdminOperatorHistory_;
-      requestHistory((view==='gap'||view==='shift')?{}:adminOperatorHistoryFilters_(view),function(res){
+      if(isRegisterReport(view)) { prepareGapFilters(); gapField('Pdf').disabled = true; }
+      const requestHistory = isRegisterReport(view) ? requestDutyGaps : requestAdminOperatorHistory_;
+      requestHistory(isRegisterReport(view)?{}:adminOperatorHistoryFilters_(view),function(res){
         clearInterval(progressTimer);
         if(seq!==window.adminOperatorHistoryRequestSeq_)return;
         if(refresh){refresh.disabled=false;refresh.removeAttribute('aria-busy');} if(refreshIcon)refreshIcon.classList.remove('spinning');
         if(!res||res.status!=='success'){if(status)status.textContent=(res&&res.message)||'Could not load Operator History.';if(target)target.innerHTML='<div class="admin-operator-history-empty">'+escapeHtml((res&&res.message)||'Could not load these records.')+'</div>';return;}
-        if((view==='gap'||view==='shift')){showProgress(100);renderDutyGaps(res);return;}
+        if(isRegisterReport(view)){showProgress(100);renderDutyGaps(res);return;}
         window.adminOperatorHistoryFetchedData_=res;window.adminOperatorHistoryFetchedView_=view;window.adminOperatorHistoryFetchedFilters_=adminOperatorHistoryFilters_(view);if(pdfButton)pdfButton.disabled=false;adminOperatorHistorySetOptions_('adminOhOperator',res.operators,res.operator||'Ashok');
         adminOperatorHistorySetOptions_('adminOhPosition',res.positions,'Left Side');
         adminOperatorHistorySetOptions_('adminOhLeftPosition',res.leftPositions,'Machine1');adminOperatorHistorySetOptions_('adminOhIndividualOperator',res.operators,res.operator||'Ashok');
@@ -5826,7 +5892,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       return html+'</tbody></table></div>';
     }
     function renderAdminOperatorHistoryView_(data, view) {
-      var id={operator:'adminOhOperatorResult',position:'adminOhPositionResult',dates:'adminOhDatesResult',left:'adminOhLeftResult',individual:'adminOhIndividualResult',gap:'adminOhGapResult',shift:'adminOhShiftResult'}[view],target=document.getElementById(id);if(!target)return;var html='';
+      var id={operator:'adminOhOperatorResult',position:'adminOhPositionResult',dates:'adminOhDatesResult',left:'adminOhLeftResult',individual:'adminOhIndividualResult',gap:'adminOhGapResult',shift:'adminOhShiftResult',repeat:'adminOhRepeatResult'}[view],target=document.getElementById(id);if(!target)return;var html='';
       if(view==='operator'){
         html+='<div class="admin-operator-history-result-title">'+escapeHtml(data.operator||'Operator')+' · Planning date '+escapeHtml(data.planningDateDisplay||'-')+'</div>';
         html+=renderAdminOperatorHistoryTable_(['Position','Last Date','Day','Shift','Today Due (Days)','Planning Due (Days)'],(data.operatorRows||[]).map(function(row){return [row.position,row.lastDate,row.day,row.shift,row.todayDue,row.planningDue];}),'No position history found for this operator.');
@@ -5848,7 +5914,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       }
       target.innerHTML=html;
     }
-    async function downloadAdminOperatorHistoryPdf_(button){const data=window.adminOperatorHistoryFetchedData_,view=window.adminOperatorHistoryFetchedView_,targetId={operator:'adminOhOperatorResult',position:'adminOhPositionResult',dates:'adminOhDatesResult',left:'adminOhLeftResult',individual:'adminOhIndividualResult',gap:'adminOhGapResult',shift:'adminOhShiftResult'}[view],target=targetId&&document.getElementById(targetId),status=document.getElementById('adminOperatorHistoryStatus');if(!data||!target||!target.querySelector('table')){showCustomAlert('Fetch the Operator History data first, then download its PDF.');return}if(button){button.disabled=true;button.textContent='Preparing PDF...'}try{await loadSubmittedDutyPdfLibraries_();if((view==='gap'||view==='shift') && data!==window.adminOperatorHistoryFetchedData_)return;const labels={operator:'Operator wise history',position:'Position wise history',dates:'Date wise Position History',left:'Left Position Check',individual:'Individual Duty History',gap:'Duty Gap Analysis',shift:'Shift Wise Analysis'},doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true}),pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight(),margin=8;doc.setFont('helvetica','bold');doc.setFontSize((view==='gap'||view==='shift')?16:14);doc.setTextColor(15,35,54);doc.text('Operator History - '+(labels[view]||view),margin,10);const filters=window.adminOperatorHistoryFetchedFilters_||{},filterParts=Object.keys(filters).filter(key=>key!=='view'&&filters[key]).map(key=>{const names={operator:'Operator',position:'Position',leftPosition:'Position',planningDate:'Planning date',startDate:'Start date',endDate:'End date'},raw=String(filters[key]);return(names[key]||key)+': '+(/^\d{4}-\d{2}-\d{2}$/.test(raw)?formatDateToDDMMYYYY(raw):raw)});filterParts.push('Generated: '+new Date().toLocaleString('en-IN'));doc.setFontSize((view==='gap'||view==='shift')?10:8);doc.setTextColor(70,86,102);const subtitleLines=doc.splitTextToSize(filterParts.join('  |  '),pageWidth-margin*2);doc.text(subtitleLines,margin,15);let y=15+subtitleLines.length*((view==='gap'||view==='shift')?4.6:3.6)+3;const tables=Array.from(target.querySelectorAll('table'));for(let ti=0;ti<tables.length;ti++){const table=tables[ti],wrap=table.closest('.admin-operator-history-table-wrap'),section=wrap&&wrap.parentElement&&wrap.parentElement.closest('.admin-operator-history-split')?wrap.parentElement.querySelector('h3'):null,previous=wrap&&wrap.previousElementSibling&&wrap.previousElementSibling.classList.contains('admin-operator-history-result-title')?wrap.previousElementSibling:null,heading=section?section.innerText.trim():previous?previous.innerText.trim():(ti===0&&target.querySelector('.admin-operator-history-result-title')?target.querySelector('.admin-operator-history-result-title').innerText.trim():''),head=Array.from(table.querySelectorAll('thead th')).map(cell=>cell.innerText.trim()),body=Array.from(table.querySelectorAll('tbody tr')).map(row=>Array.from(row.querySelectorAll('td')).map(cell=>cell.innerText.trim().replace(/\s+/g,' '))).filter(row=>row.length);if(y>pageHeight-28){doc.addPage();y=12}if(heading){doc.setFont('helvetica','bold');doc.setFontSize((view==='gap'||view==='shift')?12:9);doc.setTextColor(15,35,54);doc.text(doc.splitTextToSize(heading,pageWidth-margin*2),margin,y);y+=(view==='gap'||view==='shift')?7:5}doc.autoTable({head:[head],body:body.length?body:[['No records']],startY:y,margin:{left:margin,right:margin,top:10,bottom:10},theme:'grid',styles:{font:'helvetica',fontStyle:'bold',fontSize:(view==='gap'||view==='shift')?10:view==='individual'?5.4:7,cellPadding:view==='individual'?1:1.6,overflow:'linebreak',valign:'middle'},headStyles:{fillColor:[17,41,64],textColor:[255,230,77],fontStyle:'bold',fontSize:(view==='gap'||view==='shift')?11:view==='individual'?5.2:7},alternateRowStyles:{fillColor:[241,246,250]},rowPageBreak:'avoid',showHead:'everyPage',horizontalPageBreak:view==='individual',horizontalPageBreakRepeat:view==='individual'?[0,1]:[]});y=(doc.lastAutoTable&&doc.lastAutoTable.finalY||y)+7}const slug=String(view||'history').replace(/[^a-z0-9]+/gi,'-');doc.save('Operator-History-'+slug+'-'+new Date().toISOString().slice(0,10)+'.pdf');if(status)status.textContent='PDF downloaded for '+(labels[view]||view)+'.'}catch(error){if(status)status.textContent='PDF could not be created. Please try again.';showCustomAlert('Operator History PDF could not be created. Please check the connection and try again.')}finally{if(button){button.disabled=!window.adminOperatorHistoryFetchedData_;button.textContent='Download PDF'}}}    function renderAdminOperatorHistoryPreview_(data) {
+    async function downloadAdminOperatorHistoryPdf_(button){const data=window.adminOperatorHistoryFetchedData_,view=window.adminOperatorHistoryFetchedView_,targetId={operator:'adminOhOperatorResult',position:'adminOhPositionResult',dates:'adminOhDatesResult',left:'adminOhLeftResult',individual:'adminOhIndividualResult',gap:'adminOhGapResult',shift:'adminOhShiftResult',repeat:'adminOhRepeatResult'}[view],target=targetId&&document.getElementById(targetId),status=document.getElementById('adminOperatorHistoryStatus');if(!data||!target||!target.querySelector('table')){showCustomAlert('Fetch the Operator History data first, then download its PDF.');return}if(button){button.disabled=true;button.textContent='Preparing PDF...'}try{await loadSubmittedDutyPdfLibraries_();if(isRegisterReport(view) && data!==window.adminOperatorHistoryFetchedData_)return;const labels={operator:'Operator wise history',position:'Position wise history',dates:'Date wise Position History',left:'Left Position Check',individual:'Individual Duty History',gap:'Duty Gap Analysis',shift:'Shift Wise Analysis',repeat:'Repeated Position History'},doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true}),pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight(),margin=8;doc.setFont('helvetica','bold');doc.setFontSize(isRegisterReport(view)?16:14);doc.setTextColor(15,35,54);doc.text('Operator History - '+(labels[view]||view),margin,10);const filters=window.adminOperatorHistoryFetchedFilters_||{},filterParts=Object.keys(filters).filter(key=>key!=='view'&&filters[key]).map(key=>{const names={operator:'Operator',position:'Position',leftPosition:'Position',planningDate:'Planning date',startDate:'Start date',endDate:'End date'},raw=String(filters[key]);return(names[key]||key)+': '+(/^\d{4}-\d{2}-\d{2}$/.test(raw)?formatDateToDDMMYYYY(raw):raw)});filterParts.push('Generated: '+new Date().toLocaleString('en-IN'));doc.setFontSize(isRegisterReport(view)?10:8);doc.setTextColor(70,86,102);const subtitleLines=doc.splitTextToSize(filterParts.join('  |  '),pageWidth-margin*2);doc.text(subtitleLines,margin,15);let y=15+subtitleLines.length*(isRegisterReport(view)?4.6:3.6)+3;const tables=Array.from(target.querySelectorAll('table'));for(let ti=0;ti<tables.length;ti++){const table=tables[ti],wrap=table.closest('.admin-operator-history-table-wrap'),section=wrap&&wrap.parentElement&&wrap.parentElement.closest('.admin-operator-history-split')?wrap.parentElement.querySelector('h3'):null,previous=wrap&&wrap.previousElementSibling&&wrap.previousElementSibling.classList.contains('admin-operator-history-result-title')?wrap.previousElementSibling:null,heading=section?section.innerText.trim():previous?previous.innerText.trim():(ti===0&&target.querySelector('.admin-operator-history-result-title')?target.querySelector('.admin-operator-history-result-title').innerText.trim():''),head=Array.from(table.querySelectorAll('thead th')).map(cell=>cell.innerText.trim()),body=Array.from(table.querySelectorAll('tbody tr')).map(row=>Array.from(row.querySelectorAll('td')).map(cell=>cell.innerText.trim().replace(/\s+/g,' '))).filter(row=>row.length);if(y>pageHeight-28 || (view==='repeat' && ti===1)){doc.addPage();y=12}if(heading){doc.setFont('helvetica','bold');doc.setFontSize(isRegisterReport(view)?12:9);doc.setTextColor(15,35,54);doc.text(doc.splitTextToSize(heading,pageWidth-margin*2),margin,y);y+=isRegisterReport(view)?7:5}doc.autoTable({head:[head],body:body.length?body:[['No records']],startY:y,margin:{left:margin,right:margin,top:10,bottom:10},theme:'grid',styles:{font:'helvetica',fontStyle:'bold',fontSize:isRegisterReport(view)?10:view==='individual'?5.4:7,cellPadding:view==='individual'?1:1.6,overflow:'linebreak',valign:'middle'},headStyles:{fillColor:[17,41,64],textColor:[255,230,77],fontStyle:'bold',fontSize:isRegisterReport(view)?11:view==='individual'?5.2:7},alternateRowStyles:{fillColor:[241,246,250]},rowPageBreak:'avoid',showHead:'everyPage',horizontalPageBreak:view==='individual'||view==='repeat',horizontalPageBreakRepeat:view==='individual'?[0,1]:view==='repeat'?[0]:[]});y=(doc.lastAutoTable&&doc.lastAutoTable.finalY||y)+7}const slug=String(view||'history').replace(/[^a-z0-9]+/gi,'-');doc.save('Operator-History-'+slug+'-'+new Date().toISOString().slice(0,10)+'.pdf');if(status)status.textContent='PDF downloaded for '+(labels[view]||view)+'.'}catch(error){if(status)status.textContent='PDF could not be created. Please try again.';showCustomAlert('Operator History PDF could not be created. Please check the connection and try again.')}finally{if(button){button.disabled=!window.adminOperatorHistoryFetchedData_;button.textContent='Download PDF'}}}    function renderAdminOperatorHistoryPreview_(data) {
       var status=document.getElementById('adminOhPreviewStatus'),content=document.getElementById('adminOhPreviewContent');if(!content)return;
       if(!data||data.status!=='success'){if(status)status.textContent=(data&&data.message)||'Could not load the Preview sheet.';content.innerHTML='';return;}
       if(status)status.textContent='Sheet status: '+(data.publishStatus||'-');
