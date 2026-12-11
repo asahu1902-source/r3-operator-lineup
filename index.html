@@ -5922,7 +5922,17 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       var html='<div class="admin-current-recommended-sheet"><div class="admin-current-recommended-date">'+escapeHtml(data.dateBanner||'')+'</div><div class="admin-current-recommended-table-wrap"><table class="admin-current-recommended-table"><colgroup><col><col><col><col><col><col></colgroup><thead><tr>'+columns.map(function(value){return '<th>'+escapeHtml(value||'')+'</th>';}).join('')+'</tr></thead><tbody>';
       if(rows.length)html+=rows.map(function(row,index){return '<tr>'+columns.map(function(_,column){var value=(row&&row[column])||'-';return '<td'+(column===0?' class="cr-position"':'')+'>'+escapeHtml(value)+'</td>';}).join('')+'</tr>';}).join('');
       else html+='<tr><td colspan="'+Math.max(1,columns.length)+'">No Preview rows are available.</td></tr>';
-      function summaryRow(label,value,extraLabel,extraValue){var out='<tr class="cr-summary-row"><td class="cr-summary-label">'+escapeHtml(label)+'</td><td class="cr-summary-value">'+escapeHtml(value||'-')+'</td>';if(extraLabel){out+='<td class="cr-summary-label">'+escapeHtml(extraLabel)+'</td><td class="cr-summary-value">'+escapeHtml(extraValue||'-')+'</td><td></td><td></td>';}else out+='<td class="cr-summary-wide" colspan="4">'+escapeHtml(value||'-')+'</td>';return out+'</tr>';}
+      function summaryRow(label,value,extraLabel,extraValue) {
+        let out = '<tr class="cr-summary-row"><td class="cr-summary-label">' + escapeHtml(label) + '</td>';
+        if (extraLabel) {
+          out += '<td class="cr-summary-value">' + escapeHtml(value || '-') + '</td>';
+          out += '<td class="cr-summary-label">' + escapeHtml(extraLabel) + '</td>';
+          out += '<td class="cr-summary-value">' + escapeHtml(extraValue || '-') + '</td><td></td><td></td>';
+        } else {
+          out += '<td class="cr-summary-value cr-summary-wide" colspan="5">' + escapeHtml(value || '-') + '</td>';
+        }
+        return out + '</tr>';
+      }
       html+=summaryRow('Available',summary.available,'Stand By',summary.standBy);
       html+=summaryRow('OFF Day',summary.offDay);
       html+=summaryRow('Leave',summary.leave);
