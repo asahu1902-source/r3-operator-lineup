@@ -8804,7 +8804,401 @@ document.addEventListener('click', function(event) {
     if (!dialog.open) dialog.showModal();
   };
 })();
-</script></body>
+</script><style>
+#btnChatBoot {
+  position:fixed; z-index:80; right:max(14px,env(safe-area-inset-right));
+  bottom:calc(14px + env(safe-area-inset-bottom)); width:auto; max-width:calc(100vw - 28px);
+  align-items:center; gap:9px; padding:7px 16px 7px 8px; min-height:48px;
+  border:1px solid #5fdac8; border-radius:32px; background:linear-gradient(120deg,#0c3046,#075951);
+  color:#fff; font:700 14px/1.25 system-ui; box-shadow:0 4px 15px #092a4140; cursor:pointer;
+}
+#btnChatBoot::before {
+  content:""; width:24px; height:18px; border-radius:8px 8px 8px 2px;
+  background:radial-gradient(circle at 28% 50%,#0c3544 1.5px,transparent 2px),
+             radial-gradient(circle at 50% 50%,#0c3544 1.5px,transparent 2px),
+             radial-gradient(circle at 72% 50%,#0c3544 1.5px,transparent 2px),#91f6df;
+  margin:0 4px;
+}
+#btnChatBoot:hover { background:#075951 }
+#btnChatBoot:focus-visible { outline:3px solid #1ab6ae; outline-offset:3px }
+body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(safe-area-inset-bottom)) }
+@media print { #btnChatBoot {display:none!important} }
+</style>
+<button type="button" id="btnChatBoot" aria-haspopup="dialog" aria-controls="bootDialog" style="display:none">Relay 3 AI Assistant</button>
+<style>
+#bootDialog {
+  padding:0; border:0; border-radius:20px; margin:auto; width:min(440px,94vw);
+  max-width:94vw; background:#eff6f5; color:#153243; box-shadow:0 16px 60px #061f3244;
+}
+#bootDialog::backdrop {background:rgba(7,27,43,.6)}
+#bootDialog .bootShell {display:flex;flex-direction:column;height:min(620px,86dvh);text-align:left}
+#bootDialog header,#bootDialog form,#bootDialog .bootChoices {display:flex;align-items:center;gap:8px;padding:12px}
+#bootDialog header {background:#102f44;color:white;padding:16px;gap:12px}
+#bootDialog header strong {font-size:19px;color:white}
+#bootDialog header small {display:block;color:#aff0de;margin-top:3px;font-size:13px}
+#bootDialog button {cursor:pointer;border:1px solid #accfc9;border-radius:16px;padding:8px 11px;background:white;color:#11564f;font:600 14px/1.3 system-ui;width:auto}
+#bootDialog header button {margin-left:auto;background:#20465c;color:white;border:0;font-size:19px}
+#bootLog {flex:1;min-height:0;overflow:auto;padding:15px;overscroll-behavior:contain}
+#bootLog div {border-radius:14px 14px 14px 3px;background:white;color:#153243;padding:11px 14px;width:fit-content;max-width:90%;margin-bottom:12px;white-space:pre-line;overflow-wrap:anywhere;font:500 15px/1.5 system-ui}
+#bootLog .mine {background:#08695f;color:white;margin-left:auto;border-radius:14px 14px 3px 14px}
+#bootDialog .bootChoices {flex-wrap:wrap;max-height:24dvh;overflow:auto;padding-top:4px}
+#bootDialog form {background:white;border-top:1px solid #cfe1df}
+#bootDialog form input {min-width:0;flex:1;width:0;padding:11px;border:1px solid #99b9bb;border-radius:12px;background:white;color:#153243;font:16px system-ui}
+#bootDialog form button {background:#08695f;color:white;border:0;border-radius:12px;padding:13px}
+#bootDialog button:disabled {opacity:.55}
+</style>
+<dialog id="bootDialog" aria-labelledby="bootTitle">
+  <div class="bootShell">
+    <header><div><strong id="bootTitle">Relay 3 AI Assistant</strong><small id="bootName"></small></div>
+      <button type="button" aria-label="Close Relay 3 AI Assistant" id="bootClose" autofocus>×</button>
+    </header>
+    <div id="bootLog" role="log" aria-live="polite"></div>
+    <div class="bootChoices">
+      <button>Today's duty</button><button>Tomorrow's duty</button><button>Yesterday's duty</button>
+      <button>Repeated duty</button><button>This month's duties</button><button>Submission status</button>
+    </div>
+    <form id="bootForm">
+      <input id="bootQuestion" maxlength="180" autocomplete="off" aria-label="Duty question" placeholder="Ask about your duty…">
+      <button>Send</button>
+    </form>
+  </div>
+</dialog>
+<script id="bootScript">
+(() => {
+  const el = id => document.getElementById(id);
+  const dialog = el('bootDialog');
+  const log = el('bootLog');
+  const input = el('bootQuestion');
+  const user = () => (localStorage.getItem(STORAGE_KEY) || '').trim();
+  const lower = value => String(value || '').trim().toLowerCase();
+  const display = date => date.split('-').reverse().join('/');
+  const iso = date => date.toISOString().slice(0,10);
+  const day = (date, offset) => iso(new Date(Date.parse(date) + offset * 86400000));
+  const todayIST = () => iso(new Date(Date.now() + 19800000));
+  const unavailable = 'Could not verify your duty. Please try again.';
+  const help = 'I answer personal duty questions. Try “Aaji mora duty kana?”, “Repeated duty” or “Machine count December 2026”.';
+  const allowed = key => portalData?.security?.[key] !== false;
+  const same = (name, op) => lower(name).split(/\s*-\s*/)[0] === lower(op);
+  const includesName = (list, op) => String(list || '').split(/[,;/\n]/).some(name => same(name,op));
+  const positions = [
+    ['De-stacker', /\bde[ -]?stacker\b/], ['ACB', /\bacb\b/], ['C-Off', /\bc[ -]?off\b/],
+    ['Left Side', /\bleft[ -]?side\b/], ['Machine', /\bmachine(?: ?[12])?\b/],
+    ['CCB', /\bccb\b/], ['Reliever', /\brelie?ver(?: ?[12])?\b/], ['Standby', /\bstand[ -]?by\b/]
+  ];
+  const position = text => positions.find(([,pattern]) => pattern.test(lower(text)))?.[0];
+  function readDate(text) {
+    const match = text.match(/\b(\d{4})-(\d\d)-(\d\d)\b/);
+    const dmy = text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/);
+    if (!match && !dmy) return '';
+    const value = match ? match[0] : [dmy[3],dmy[2].padStart(2,'0'),dmy[1].padStart(2,'0')].join('-');
+    return Number.isFinite(Date.parse(value)) && iso(new Date(value)) === value ? value : '';
+  }
+  function shiftFor(date) {
+    const shift = portalData?.scheduleLookup?.[date]?.r3;
+    return allowed('shiftSchedule') && /^[ABC]$/i.test(shift) ? 'R3 Shift ' + shift : '';
+  }
+  async function fetchData(action, params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const data = await readPositionData(action, query ? '&' + query : '');
+    if (data?.status === 'success') return data;
+    const messages = {
+      testing_mode:'Duty checking is in testing mode. Please try later.',
+      maintenance:'The duty portal is under maintenance.',
+      app_locked:'Operator access is locked.'
+    };
+    throw new Error(messages[data?.status] || unavailable);
+  }
+  async function assignment(op,date,submission) {
+    const label = display(date);
+    const result = await fetchData('getLatestDuty');
+    const board = result.board;
+    const status = lower(result.lineupStatus);
+    if (status === 'maintenance') return 'The duty portal is under maintenance.';
+    const publishedDate = readDate(board?.dateBanner || '');
+    if (status === 'unpublished' || (status === 'published' && publishedDate && publishedDate !== date)) {
+      return label + ' · No published lineup available for this date. Please check again after publication.';
+    }
+    if (status !== 'published' || !board || publishedDate !== date || !Array.isArray(board.rows)) return unavailable;
+    const rows = board.rows.filter(row => same(row.duty,op));
+    const jobs = rows.map(row => row.pos).filter(Boolean);
+    if (includesName(board.offDay,op)) jobs.push('Off Day');
+    if (includesName(board.leave,op)) jobs.push('Leave');
+    if (includesName(board.standBy,op) && !jobs.some(job => position(job)==='Standby')) jobs.push('Standby');
+    if (jobs.length > 1) return label + ' · Multiple entries found. Please confirm with your supervisor.';
+    if (!jobs.length) return label + ' · Your name was not found in the published lineup. Please check with your supervisor.';
+    const shift = board.dateBanner.match(/R3 Shift\s*:\s*([ABC])\b/i)?.[1];
+    const lines = [label + ' · Published', jobs[0]];
+    if (rows.length && shift && allowed('shiftSchedule')) lines.push('R3 Shift ' + shift);
+    if (submission && rows.length) {
+      const data = await fetchData('getDutyStatus');
+      const item = data.summary?.find(row => same(row.operator,op) && lower(row.pos) === lower(jobs[0]));
+      if (!item || readDate(data.assignmentDateText || '') !== date) return 'Submission status could not be verified for ' + label + '.';
+      lines.push(item.status === 'submitted' ? 'Submitted ' + (item.info || '') : item.status === 'pending' ? 'Pending' : 'Status unavailable');
+    }
+    return lines.join('\n');
+  }
+  function due(op,pos) {
+    const matrix = portalData.dueMatrix || {};
+    const key = Object.keys(matrix).find(name => lower(name) === lower(op));
+    const rows = (matrix[key] || []).filter(row => !pos || position(row.pos) === pos);
+    if (!rows.length) return 'No matching Due History yet. Refresh the dashboard and try again.';
+    return 'My Due History\n' + rows.map(row => row.pos + ' · ' + (row.due ?? '–') + ' days · Last ' + (row.lastDate || '–') + ' ' + (row.lastShift || '')).join('\n');
+  }
+  async function report(op,pos,month,today,topic) {
+    const fromDate = month + '-01';
+    if (fromDate > today) return 'Duty history is available only through today.';
+    const last = iso(new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)));
+    const toDate = last < today ? last : today;
+    const data = await fetchData('getMonthlyReport',{name:op,fromDate,toDate});
+    if (!Array.isArray(data.performance) || !data.performance.length) return unavailable;
+    if (topic === 'leave') {
+      const dates = data.leaveDates;
+      if (!Array.isArray(dates)) return unavailable;
+      return display(fromDate) + ' – ' + display(toDate) + ' · Leave Register\nLeave days · ' + dates.length + '\n' + dates.join(', ');
+    }
+    if (topic === 'off') {
+      const off = data.attendance?.find(item => item.label === 'Weekly Off');
+      return off ? month + ' · Monthly Report · Weekly Off · ' + off.val : unavailable;
+    }
+    const groups = new Map();
+    for (const row of data.performance) {
+      const label = position(row.position) || row.position;
+      if (pos && pos !== label) continue;
+      if (!groups.has(label)) groups.set(label,new Set());
+      for (const date of row.dates || []) groups.get(label).add(date);
+    }
+    const lines = [display(fromDate) + ' – ' + display(toDate) + ' · Duty Register'];
+    for (const [label,dates] of groups) {
+      if (pos || dates.size) lines.push(label + ' · ' + dates.size + (pos && dates.size ? '\n' + [...dates].join(', ') : ''));
+    }
+    if (lines.length === 1) lines.push('No matching recorded duties.');
+    return lines.join('\n');
+  }
+  function monday(date) {
+    return day(date,-((new Date(date).getUTCDay()+6)%7));
+  }
+  async function repeatedHistory(op,pos,q,today,selected,year) {
+    if (!allowed('monthlyReport')) return 'Repeated Duty needs My Monthly Report, which is disabled.';
+    if (!allowed('shiftSchedule')) return 'Repeated Duty needs Check Shift Schedule, which is disabled.';
+    const dates = (q.match(/\d+[./-]\d+[./-]\d+/g) || []).map(readDate);
+    if (dates.some(date => !date) || dates.length > 2 || (!dates.length && /\d+[./-]\d+/.test(q))) return 'Use DD/MM/YYYY or a date range.';
+    let start = today.slice(0,7)+'-01';
+    let end = today;
+    if (dates.length) {
+      start = dates[0];
+      end = dates[1] || start;
+    } else if (/\bweek\b/.test(q)) {
+      start = day(monday(today),/last week/.test(q) ? -7 : 0);
+      end = day(start,6);
+    } else if (selected >= 0) {
+      if (/\b\d{1,2}\b/.test(q)) return 'Use DD/MM/YYYY for a specific date.';
+      start = (year || today.slice(0,4))+'-'+String(selected+1).padStart(2,'0')+'-01';
+      end = iso(new Date(Date.UTC(+start.slice(0,4),selected+1,0)));
+    } else if (/last month|gata maasa/.test(q)) {
+      end = day(start,-1);
+      start = end.slice(0,7)+'-01';
+    } else if (year || /\bnext\b/.test(q)) return 'Please specify a month and year or enter two dates.';
+    if (start > end) return 'Start date must come before end date.';
+    if (start > today) return 'Repeated Duty is available only through today.';
+    if (end > today) end = today;
+    const shiftFilter = (q.match(/\bshift\s*([abc])\b/)?.[1] || q.match(/\b([abc])\s+shift\b/)?.[1] || '').toUpperCase();
+    // Include the first duty even when it falls before the reporting period.
+    const fromDate = monday(start);
+    const data = await fetchData('getMonthlyReport',{name:op,fromDate,toDate:end});
+    if (!allowed('monthlyReport') || !allowed('shiftSchedule')) return 'Report access changed. Please refresh.';
+    if (!data.performance?.length) return unavailable;
+    const groups = new Map();
+    const missing = new Set();
+    for (const row of data.performance) {
+      const label = position(row.position) || row.position;
+      if (pos && label !== pos) continue;
+      if (!Array.isArray(row.dates) || row.timesWorked > row.dates.length) return unavailable;
+      for (const raw of row.dates) {
+        const date = readDate(raw);
+        if (!date) return unavailable;
+        if (date < fromDate || date > end) continue;
+        const shift = String(portalData.scheduleLookup?.[date]?.r3 || '').trim().toUpperCase();
+        if (!/^[ABC]$/.test(shift)) { missing.add(date); continue; }
+        if (shiftFilter && shift !== shiftFilter) continue;
+        const key = [monday(date),shift,label].join('|');
+        if (!groups.has(key)) groups.set(key,{shift,label,dates:new Set()});
+        groups.get(key).dates.add(date);
+      }
+    }
+    if (missing.size) return 'Repeated Duty needs the R3 shift for '+[...missing].sort().map(display).join(', ')+'. Please refresh the shift schedule.';
+    const lines = [];
+    let count = 0;
+    for (const key of [...groups.keys()].sort()) {
+      const {shift,label,dates} = groups.get(key);
+      const [first,...rest] = [...dates].sort();
+      const repeats = rest.filter(date => date >= start);
+      if (!repeats.length) continue;
+      count += repeats.length;
+      lines.push(label+' · Shift '+shift+' · '+repeats.length+' repeat(s)\nFirst '+display(first)+'\nRepeated '+repeats.map(display).join(', '));
+    }
+    const title = [op,'Repeated Duty',pos,shiftFilter && 'Shift '+shiftFilter].filter(Boolean).join(' · ');
+    return [title,display(start)+' – '+display(end),'Total repeats · '+count,...lines,'First duty per position and shift each Monday–Sunday counts as normal.'].join('\n');
+  }
+
+  const monthNames = 'january february march april may june july august september october november december'.split(' ');
+  function nearMonth(word,month) {
+    // Avoid matching short everyday words, such as "day" or "may".
+    if (word.length < 5 || month.length < 5 || Math.abs(word.length-month.length)>1) return false;
+    let i = 0;
+    while (i < word.length && word[i] === month[i]) i++;
+    if (word.length > month.length) return word.slice(i+1) === month.slice(i);
+    if (word.length < month.length) return word.slice(i) === month.slice(i+1);
+    return word.slice(i+1) === month.slice(i+1) ||
+      (word[i] === month[i+1] && word[i+1] === month[i] && word.slice(i+2) === month.slice(i+2));
+  }
+  function findMonths(words) {
+    const found = new Set();
+    for (const word of words) {
+      const exact = monthNames.findIndex(name => name === word || name.slice(0,3) === word);
+      if (exact >= 0) found.add(exact);
+      else if (word === 'sept') found.add(8);
+      else if (word !== 'match') {
+        monthNames.forEach((name,index) => {
+          if (nearMonth(word,name)) found.add(index);
+        });
+      }
+    }
+    return [...found];
+  }
+  async function answer(question,op) {
+    const q = lower(question);
+    const pos = position(q);
+    const today = todayIST();
+    const date = readDate(q);
+    const names = q.split(/[^a-z]+/);
+    if (DEFAULT_OPERATORS.some(item => lower(item.name) !== lower(op) && names.includes(lower(item.name)))) return 'Please ask about your own duty.';
+    if (/\b(change|cancel|delete|edit|swap|apply|withdraw|submit|save)\b/.test(q) && !/\b(status|done|heichi|karichi)\b/.test(q)) return 'Relay 3 AI Assistant is read-only. Use the relevant portal menu for changes.';
+    const dutyWords = /\b(repeat|repeated|repeats|duty|duties|position|shift|lineup|due|submission|submitted|off day|leave|ot|history|kaama|kam|post|submit)\b/;
+    const dateOnly = /^(?:today|tomorrow|yesterday|aaji|aji|kali|gatakali|[0-9./-]+)[?.! ]*$/;
+    if (!pos && !dutyWords.test(q) && !dateOnly.test(q)) return help;
+    if (/\bot\b/.test(q)) return 'I cannot verify personal OT from the duty records. Please check with your supervisor.';
+    if (!portalData?.security || window.operatorAppLockActive_) return 'Please wait for dashboard sync or sign in again.';
+    const disabled = 'This section is disabled by the supervisor.';
+    if (/maintenance/i.test(portalData.lineupStatus)) return 'The duty portal is under maintenance.';
+    const matches = findMonths(names);
+    const selected = matches[0] ?? -1;
+    const clarify = 'Which month? Please ask again with a month and year, e.g. November 2026 duty details.';
+    if (matches.length > 1) return clarify;
+    const relativeMonth = /\b(this|current|last|next) month\b|gata maasa|ei maasa|ei masa/.test(q);
+    if (!date && selected < 0 && !relativeMonth) {
+      const monthLike = names.some(word => word.length > 3 && monthNames.some(month => word.startsWith(month.slice(0,3))));
+      if (monthLike || /\b(monthly|month)\b/.test(q)) return clarify;
+    }
+    const year = q.match(/\b20\d\d\b/)?.[0];
+    if (/\b(repeat|repeated|repeats|repeating)\b/.test(q)) return repeatedHistory(op,pos,q,today,selected,year);
+    const submission = /\b(submission|submit|submitted|pending)\b/.test(q);
+    if ((q.match(/\d+[./-]\d+[./-]\d+/g) || []).length > 1) return 'Please ask for one date or one month at a time.';
+    if (!date && selected < 0 && /\d+[./-]\d+/.test(q)) return 'Please enter a valid date as DD/MM/YYYY.';
+    const topic = /\bleave\b/.test(q) ? 'leave' : /\boff day\b/.test(q) ? 'off' : '';
+    if (topic === 'leave' && !allowed('leaveEntry')) return disabled;
+    if (!date && (selected >= 0 || /\b(month|monthly|maasare|masare|count|times|thara)\b/.test(q))) {
+      if (!allowed('monthlyReport')) return disabled;
+      if (selected >= 0 && /\b\d{1,2}\b/.test(q)) return 'Please enter a specific date as DD/MM/YYYY.';
+      let month = today.slice(0,7);
+      if (selected >= 0) month = (year || today.slice(0,4)) + '-' + String(selected+1).padStart(2,'0');
+      else if (/last month|gata maasa/.test(q)) month = day(month+'-01',-1).slice(0,7);
+      else if (year || /next month/.test(q)) return 'Please specify the month and year.';
+      return report(op,pos,month,today,topic);
+    }
+    if (!date && /\b(due|last|sesa|shesha|kebe|history)\b/.test(q) && !/last week/.test(q)) return allowed('myDueHistory') ? due(op,pos) : 'My Due History is disabled.';
+    const yesterday = /\b(yesterday|gatakali|gata kali)\b/.test(q);
+    const tomorrow = /\b(tomorrow|kali|aasanta kali|asanta kali)\b/.test(q);
+    const current = /\b(today|aaji|aji|now)\b/.test(q);
+    if (!date && (year || /\b(week|next|future|paradina|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.test(q))) return 'Which date? Enter DD/MM/YYYY.';
+    if (!date && !yesterday && !tomorrow && !current && !submission) return 'Which date? Enter DD/MM/YYYY, today or tomorrow.';
+    const target = date || day(today,yesterday ? -1 : tomorrow ? 1 : 0);
+    if (/\bshift\b/.test(q) && !pos && !/\b(duty|position|lineup)\b/.test(q)) {
+      if (!allowed('shiftSchedule')) return disabled;
+      return display(target) + ' · ' + (shiftFor(target) || 'Shift schedule unavailable.');
+    }
+    if (target >= today) {
+      if (!allowed('checkPosition') || (submission && !allowed('dutySubmission'))) return disabled;
+      return assignment(op,target,submission);
+    }
+    if (submission) return 'Use Submission status for the current published lineup.';
+    if (topic === 'leave') {
+      if (!allowed('monthlyReport')) return disabled;
+      const record = await fetchData('getMonthlyReport',{name:op,fromDate:target,toDate:target});
+      if (!Array.isArray(record.leaveDates)) return unavailable;
+      return display(target) + (record.leaveDates.includes(display(target)) ? ' · Leave recorded.' : ' · No leave entry found.');
+    }
+    if (!allowed('dutyDateLookup')) return disabled;
+    const past = await fetchData('getDutyByDate',{date:display(target)});
+    if (readDate(past.date || '') !== target || !Array.isArray(past.dutyRows)) return unavailable;
+    const jobs = past.dutyRows.filter(row => same(row.operator,op)).map(row => row.position);
+    if (!jobs.length) return display(target) + ' · No duty found for you in the register.';
+    return [display(target),jobs.join(', '),shiftFor(target)].filter(Boolean).join(' · ');
+  }
+  let session = 0;
+  let owner;
+  function bubble(text, mine=false) {
+    const line = document.createElement('div');
+    line.textContent = text;
+    if (mine) line.className = 'mine';
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+    return line;
+  }
+  function busy(value) {
+    dialog.querySelectorAll('button:not(#bootClose)').forEach(button => button.disabled = value);
+    log.setAttribute('aria-busy',String(value));
+  }
+  el('btnChatBoot').onclick = () => {
+    owner = user();
+    if (!owner || lower(owner) === 'guest') return showCustomAlert('Please sign in as an operator.');
+    session++;
+    busy(false);
+    input.value = '';
+    log.replaceChildren();
+    el('bootName').textContent = owner + ' · Personal duty assistant';
+    bubble('Hi ' + owner + '! Ask about your duty, shift or history. Try “Repeated duty” or enter a date in DD/MM/YYYY.');
+    dialog.showModal();
+  };
+  el('bootClose').onclick = () => dialog.close();
+  dialog.onclose = () => { if (dialog.open) return; session++; log.replaceChildren(); };
+  const dashboard = el('pageDashboard');
+  function guard() {
+    const name = user();
+    const visible = dashboard.classList.contains('active') && name && lower(name) !== 'guest' && !window.operatorAppLockActive_;
+    el('btnChatBoot').style.display = visible ? 'flex' : 'none';
+    if (dialog.open && (!dashboard.classList.contains('active') || name !== owner || window.operatorAppLockActive_)) dialog.close();
+  }
+  new MutationObserver(guard).observe(dashboard,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('storage',guard);
+  guard();
+  async function ask(text) {
+    if (!text || !dialog.open || el('bootForm').querySelector('button').disabled) return;
+    guard();
+    if (!dialog.open) return;
+    const id = session;
+    busy(true);
+    bubble(text,true);
+    const pending = bubble('Checking…');
+    try {
+      const reply = await answer(text,owner);
+      guard();
+      if (session === id && dialog.open) pending.textContent = reply;
+    } catch (error) {
+      pending.textContent = error.message === unavailable || /^(Duty checking|The duty portal|Operator access)/.test(error.message) ? error.message : unavailable;
+    } finally {
+      if (session === id) { busy(false); log.scrollTop = log.scrollHeight; }
+    }
+  }
+  dialog.querySelectorAll('.bootChoices button').forEach(button => button.onclick = () => ask(button.textContent));
+  el('bootForm').onsubmit = event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    input.value = '';
+    ask(text);
+  };
+})();
+</script>
+</body>
 </html>
 
 
