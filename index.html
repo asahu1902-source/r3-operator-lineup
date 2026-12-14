@@ -1135,7 +1135,57 @@
 #ahEntries h3,#ahEntries p {white-space:pre-wrap;color:#123846;font-size:16px;line-height:1.55;margin:12px 0 0}
 #ahEntries p {border-left:3px solid #219680;padding-left:12px;font-weight:500}
 </style>
-</head>
+<style id="admin-leave-responsive">
+@media screen {
+  #pageAdminAppLeave .app-leave-card {min-width:0}
+  #pageAdminAppLeave :is(.app-leave-title-row,.app-leave-toolbar,.app-leave-toggle) {flex-wrap:wrap}
+  #pageAdminAppLeave .app-leave-title-row {margin-bottom:10px}
+  #adminAppLeaveRows {container-type:inline-size; container-name:leave-list; width:100%;border:0}
+  #adminAppLeaveRows .app-leave-status.pending {color:#944300!important}
+  #adminAppLeaveRows .app-leave-status.rejected {color:#98213c!important}
+  #adminAppLeaveRows .app-leave-table td {white-space:normal!important;overflow-wrap:anywhere}
+  #adminAppLeaveRows .app-leave-table button {white-space:normal;max-width:100%}
+  @container leave-list (max-width: 900px) {
+    #adminAppLeaveRows .app-leave-table,
+    #adminAppLeaveRows tbody {display:block;width:100%!important;min-width:0!important;background:transparent!important;border:0!important}
+    #adminAppLeaveRows thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    #adminAppLeaveRows tbody tr {
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      grid-template-areas:"name status" "details reason" "buttons buttons";
+      border:1px solid #bdd3d3;border-radius:12px;background:#fff!important;
+      margin-bottom:10px;overflow:hidden;
+    }
+    #adminAppLeaveRows tbody tr td {
+      display:block;min-width:0;width:auto!important;text-align:left;line-height:1.45;
+      background:white!important;border:0!important;padding:10px!important;
+    }
+    #adminAppLeaveRows tbody tr td:is(:first-child,:nth-child(4)) {
+      background:#e5f2f0!important;align-content:center;font-weight:800;
+    }
+    #adminAppLeaveRows td:first-child {grid-area:name}
+    #adminAppLeaveRows td:nth-child(4) {grid-area:status;text-align:right}
+    #adminAppLeaveRows td:nth-child(2) {grid-area:details}
+    #adminAppLeaveRows td:nth-child(3) {grid-area:reason}
+    #adminAppLeaveRows td:nth-child(2)::before,
+    #adminAppLeaveRows td:nth-child(3)::before {
+      display:block;font-size:13px;font-weight:700;color:#415f68;margin-bottom:4px;
+    }
+    #adminAppLeaveRows td:nth-child(2)::before {content:"Leave details"}
+    #adminAppLeaveRows td:nth-child(3)::before {content:"Reason / submitted"}
+    #adminAppLeaveRows tbody tr td:last-child {grid-area:buttons;padding-top:0!important}
+    #adminAppLeaveRows tbody tr td:last-child:has(.app-leave-actions:empty) {display:none}
+    #adminAppLeaveRows .app-leave-actions {display:flex;gap:8px}
+    #adminAppLeaveRows .app-leave-actions button {flex:1 1 0;min-width:0;min-height:44px;width:auto;padding:8px!important;overflow-wrap:anywhere}
+    #adminAppLeaveRows tr:has(.pending) .app-leave-actions .secondary {background:#86243d!important;color:white!important;border-color:#86243d}
+    #adminAppLeaveRows tr:has(.approved) .app-leave-actions button:first-child {flex-grow:3}
+  }
+  @container leave-list (max-width: 330px) {
+    #adminAppLeaveRows tbody tr {grid-template-areas:"name status" "details details" "reason reason" "buttons buttons"}
+    #adminAppLeaveRows tbody tr td:nth-child(3) {padding-top:0!important}
+  }
+}
+
+</style></head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
   <input type="file" id="filePhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
