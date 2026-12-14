@@ -1113,7 +1113,29 @@
 #pageDashboard #groupUnread[hidden]{display:none!important}
 @keyframes chatPulse {0%,100%{transform:scale(.96)}50%{transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){#pageDashboard #groupUnread{animation:none}}
-</style><style>#pageAdminOperatorHistory :is(#gapFilters,#shiftFilters,#repeatFilters){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;align-items:end}:is(#gapFilters,#shiftFilters,#repeatFilters) [hidden]{display:none!important}:is(#gapFilters,#shiftFilters,#repeatFilters) :is(select,input){width:100%;min-width:0;box-sizing:border-box}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-table-wrap{overflow-x:auto}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) :is(td,th){white-space:nowrap!important}</style><style>:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-result-title{margin:20px 0 10px;color:#153e47;font-size:17px}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-table-wrap{max-height:55vh;overflow:auto}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) th{position:sticky;top:0;z-index:1}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) table{min-width:max-content;width:100%;table-layout:auto}:is(#gapPdf,#shiftPdf,#repeatPdf){min-height:44px}</style></head>
+</style><style>#pageAdminOperatorHistory :is(#gapFilters,#shiftFilters,#repeatFilters){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;align-items:end}:is(#gapFilters,#shiftFilters,#repeatFilters) [hidden]{display:none!important}:is(#gapFilters,#shiftFilters,#repeatFilters) :is(select,input){width:100%;min-width:0;box-sizing:border-box}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-table-wrap{overflow-x:auto}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) :is(td,th){white-space:nowrap!important}</style><style>:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-result-title{margin:20px 0 10px;color:#153e47;font-size:17px}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) .admin-operator-history-table-wrap{max-height:55vh;overflow:auto}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) th{position:sticky;top:0;z-index:1}:is(#adminOhGapResult,#adminOhShiftResult,#adminOhRepeatResult) table{min-width:max-content;width:100%;table-layout:auto}:is(#gapPdf,#shiftPdf,#repeatPdf){min-height:44px}</style><style>
+#pageAIHistory {color:#163942;gap:12px}
+#pageAIHistory [hidden] {display:none!important}
+#pageAIHistory .ahPanel,#ahEntries article {padding:16px;border-radius:14px;border:1px solid #bfd5d4;background:white;overflow-wrap:anywhere}
+#pageAIHistory .ahHeading,#ahCounts,#ahEntries header {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pageAIHistory h2 {color:#123846;margin:0 auto 0 0;font-size:21px}
+#pageAIHistory .ahGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));gap:10px;margin:16px 0}
+#pageAIHistory label {min-width:0;color:#234652;font-size:14px;font-weight:700}
+#pageAIHistory select,#pageAIHistory input {display:block;width:100%;min-width:0;max-width:100%;margin-top:5px;padding:9px 6px;color:#153646;background:#fff;border:1px solid #88aaa8;border-radius:8px;font-size:16px}
+#pageAIHistory .ahHeading button,#ahMore {background:#11374c;color:white;border:0;border-radius:9px;cursor:pointer;padding:10px 14px;font-weight:700;width:auto}
+#pageAIHistory #ahPDF {background:#08715e}
+#pageAIHistory button:disabled {opacity:.55;cursor:default}
+#ahMessage {font-size:15px;color:#204952;font-weight:700}
+#ahCounts span,#ahEntries small {background:#e1f4ed;color:#075849;border-radius:8px;padding:5px 9px;font-size:14px;font-weight:700}
+#ahCounts:not(:empty) {margin-top:12px}
+#ahEntries {display:grid;gap:10px;min-width:0}
+#ahEntries header {font-size:14px;color:#355860}
+#ahEntries header strong {font-size:17px;color:#10394c;margin-right:auto}
+#ahEntries small[data-state="Unanswered"],#ahEntries small[data-state="Unavailable"] {background:#fff0ea;color:#8f3318}
+#ahEntries h3,#ahEntries p {white-space:pre-wrap;color:#123846;font-size:16px;line-height:1.55;margin:12px 0 0}
+#ahEntries p {border-left:3px solid #219680;padding-left:12px;font-weight:500}
+</style>
+</head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
   <input type="file" id="filePhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
@@ -1872,6 +1894,7 @@
         <button class="admin-menu-item" onclick="selectAdminModule(this,29,'Sougata Letter Pad Access','🔑')"><span class="admin-menu-num">24</span><span class="admin-menu-icon">🔑</span><span class="admin-menu-text"><span class="admin-menu-title">Sougata Letter Pad Access</span><span class="admin-menu-desc">Set Sougata password and control Letter Pad access</span></span><span class="admin-menu-arrow">›</span></button>
         <button class="admin-menu-item" type="button" onclick="openProductionDashboard_()"><span class="admin-menu-num">25</span><span class="admin-menu-icon">🏭</span><span class="admin-menu-text"><span class="admin-menu-title">Production Dashboard</span><span class="admin-menu-desc">Hourly production, ME% and ROP dashboard</span></span><span class="admin-menu-arrow">↗</span></button>
         <button class="admin-menu-item" type="button" onclick="openAdminMonthlyReport_()"><span class="admin-menu-num">26</span><span class="admin-menu-icon">📊</span><span class="admin-menu-text"><span class="admin-menu-title">Admin Monthly Report</span><span class="admin-menu-desc">Generate monthly reports for any operator</span></span><span class="admin-menu-arrow">›</span></button>
+        <button type="button" class="admin-menu-item" id="ahOpen"><span class="admin-menu-num">27</span><span class="admin-menu-icon">💬</span><span class="admin-menu-text"><span class="admin-menu-title">AI Assistant History</span><span class="admin-menu-desc">Questions, answers and operator counts</span></span><span class="admin-menu-arrow">›</span></button>
       </div>
     </div>
 
@@ -1953,6 +1976,30 @@
         <div class="ylb-table-wrap" tabindex="0" aria-label="Scrollable yearly leave balance table"><table class="ylb-table"><thead><tr><th>Year</th><th>Operator</th><th>PL Given</th><th>PL Carry</th><th>PL Used</th><th>PL Balance</th><th>SL Given</th><th>SL Carry</th><th>SL Used</th><th>SL Balance</th><th>CL Given</th><th>CL Used</th><th>CL Balance</th><th>C/Off Given</th><th>C/Off Used</th><th>C/Off Balance</th><th>Pending</th></tr></thead><tbody id="ylbRecordsBody"><tr><td colspan="17" class="ylb-empty">Loading records…</td></tr></tbody></table></div>
         <p class="ylb-note">Pending applications are shown separately and do not reduce the displayed balance. They are reserved when checking a new leave request. Select a row to edit that operator’s annual entitlement. Previous year carry-forward is calculated from approved leave history.</p>
       </section>
+    </div>
+
+    <div id="pageAIHistory" class="screen-page relay-admin-screen">
+      <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><span class="admin-portal-badge">ADMIN</span></div>
+      <section class="ahPanel">
+        <div class="ahHeading">
+          <h2>AI Assistant History</h2>
+          <button id="ahRefresh">Refresh</button>
+          <button id="ahPDF" disabled>Download PDF</button>
+        </div>
+        <div class="ahGrid" id="ahFilters">
+          <label>Operator<select id="ahName"><option value="">All operators</option></select></label>
+          <label>Status<select id="ahState"><option value="">All questions</option><option>Unanswered</option><option>Answered</option><option>Clarification</option><option>Unavailable</option><option>Restricted</option><option>Pending</option></select></label>
+          <label>Period<select id="ahMode"><option value="all">All dates</option><option value="month">Month &amp; year</option><option value="range">Date range</option></select></label>
+          <label hidden>Month<select id="ahMonth"></select></label>
+          <label hidden>Year<select id="ahYear"></select></label>
+          <label hidden>Start date<input type="date" id="ahStart"></label>
+          <label hidden>End date<input type="date" id="ahEnd"></label>
+        </div>
+        <div id="ahMessage" role="status"></div>
+        <div id="ahCounts"></div>
+      </section>
+      <div id="ahEntries"></div>
+      <button id="ahMore" hidden>Show more</button>
     </div>
 
     <div id="pageAdminOperatorHistory" class="screen-page relay-admin-screen">
@@ -6446,7 +6493,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
 
     let sougataAccessPollTimer_=null,sougataAccessPollBusy_=false,sougataLoginPromptSeq_=0;
-    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
+    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
     function letterPadDraftRole_(){if(isAshokAdminSession_())return'admin';if(isSougataLetterSession_())return'sougata';return''}
     function letterPadDraftLocalKey_(role){return'r3_letter_pad_body_draft_v1_'+role}
     function sanitizeLetterPadDraftHtml_(html){const box=document.createElement('template');box.innerHTML=String(html||'');box.content.querySelectorAll('script,iframe,object,embed,form,input,button,link,meta').forEach(n=>n.remove());box.content.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)}));return box.innerHTML}
@@ -8944,10 +8991,10 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     if (!rows.length) return 'No matching Due History yet. Refresh the dashboard and try again.';
     return 'My Due History\n' + rows.map(row => row.pos + ' · ' + (row.due ?? '–') + ' days · Last ' + (row.lastDate || '–') + ' ' + (row.lastShift || '')).join('\n');
   }
-  async function report(op,pos,month,today,topic) {
-    const fromDate = month + '-01';
+  async function report(op,pos,month,today,topic,period) {
+    const fromDate = period?.start || month + '-01';
     if (fromDate > today) return 'Duty history is available only through today.';
-    const last = iso(new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)));
+    const last = period?.end || iso(new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)));
     const toDate = last < today ? last : today;
     const data = await fetchData('getMonthlyReport',{name:op,fromDate,toDate});
     if (!Array.isArray(data.performance) || !data.performance.length) return unavailable;
@@ -8958,7 +9005,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     }
     if (topic === 'off') {
       const off = data.attendance?.find(item => item.label === 'Weekly Off');
-      return off ? month + ' · Monthly Report · Weekly Off · ' + off.val : unavailable;
+      return off ? (period ? display(fromDate)+' – '+display(toDate) : month) + ' · Monthly Report · Weekly Off · ' + off.val : unavailable;
     }
     const groups = new Map();
     for (const row of data.performance) {
@@ -8977,10 +9024,10 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
   function monday(date) {
     return day(date,-((new Date(date).getUTCDay()+6)%7));
   }
-  async function repeatedHistory(op,pos,q,today,selected,year) {
+  async function repeatedHistory(op,pos,q,today,selected,year,period) {
     if (!allowed('monthlyReport')) return 'Repeated Duty needs My Monthly Report, which is disabled.';
     if (!allowed('shiftSchedule')) return 'Repeated Duty needs Check Shift Schedule, which is disabled.';
-    const dates = (q.match(/\d+[./-]\d+[./-]\d+/g) || []).map(readDate);
+    const dates = period ? [period.start,period.end] : (q.match(/\d+[./-]\d+[./-]\d+/g) || []).map(readDate);
     if (dates.some(date => !date) || dates.length > 2 || (!dates.length && /\d+[./-]\d+/.test(q))) return 'Use DD/MM/YYYY or a date range.';
     let start = today.slice(0,7)+'-01';
     let end = today;
@@ -9065,6 +9112,245 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     }
     return [...found];
   }
+  // Roman spelling variants used by the operators. Prefer distinctive words
+  // over shared words such as "aaj", "kal" and "ki".
+  function languageOf(text) {
+    if (/\b(mora|mo|moro|aajira|ajira|kalira|aajika|kouthire|keunthi|ketethara|mu|mate|mote|aaji|aji|kali|gatakali|kana|kouthi|keuthi|keun|kebe|kete|thara|masare|maasare|karichi|karithili|thila|heichi|heba|achhi|achi|dekhaantu|dekhantu|diantu|kuha|pachara|asanta|aasanta)\b/.test(text)) return 'od';
+    if (/\b(a+ma+r|amr|ajker|aajker|agamikaler|gotokaler|maser|masher|ami|a+make|a+makey|kothay|kothai|kothae|kobe|koto|kotobar|kobar|koybar|koydin|hobe|hoyeche|hoyechhe|hoyche|ache|achhe|chilo|chhilo|chilam|korechi|korechhi|korechilam|agamikal|gotokal|kalke|aajke|ajke|bolun|dekhan|dekhao|dao|mase|mashe|maashe|soptaho|shesh)\b/.test(text)) return 'bn';
+    if (/\b(mera|meri|btao|aajki|aajka|pichla|mere|mujhe|mujko|maine|mein|kahan|kaha|kidhar|kya|kaun|kaunsi|konsi|kab|kitne|kitna|kitni|kitnibar|baar|mahine|mahina|mahiney|batao|bataiye|dikhao|dikhaiye|hai|hain|tha|thi|thaa|hogi|hoga|hui|hua|kiya|karunga|pichle|pichhle|aaj|aj|kal)\b/.test(text)) return 'hi';
+    return 'en';
+  }
+  function parseRoman(text) {
+    const raw = lower(text).replace(/\s+/g,' ');
+    const lang = languageOf(raw);
+    let q = raw
+      .replace(/\b(aajira|ajira|aajika|aajka|aajki|ajker|aajker)\b/g,'today')
+      .replace(/\b(agamikaler|kalira)\b/g,'tomorrow')
+      .replace(/\b(gatokaler|gotokaler)\b/g,'yesterday')
+      .replace(/\b(november|december|january|february|march|april|may|june|july|august|september|october)(?:re|er|ra|te)\b/g,'$1')
+      .replace(/\b(duty|shift)\s+(?:submit|jama)\s+(?:ho gaya|ho gayi|ho gya|ho gyi|hoye geche|hei jaichi)\b/g,'submission')
+      .replace(/\b(duti|dyuti|dutyta|dutyr|dutyte|dutyra|dutyre|duity|duty ta|duty te|duty re)\b/g,'duty')
+      .replace(/\b(sift|shift?ta|sift?ta|shifte|shiftre)\b/g,'shift')
+      .replace(/\b(chh?ut+[iy])\b/g,'leave')
+      .replace(/\b(offday|weekly off|off din)\b/g,'off day')
+      .replace(/\b(machin|masin|mesin|meshine|machine[er]+|machinete)\b/g,'machine')
+      .replace(/\b(acb|ccb|reliever|destacker|machine)(?:te|re|ta)\b/g,'$1')
+      .replace(/\b(pichhle|pichle|pichla|bite|gata|gato|goto|ager|gelo)\s+(ma+hiney?|ma+hina|ma+s(?:a|e|he|are)?|month)\b/g,'last month')
+      .replace(/\b(is|iss|ei|e|ehi|ye)\s+(ma+hiney?|ma+hina|ma+s(?:a|e|he|are)?|month)\b/g,'this month')
+      .replace(/\b(gata|goto|pichle|pichhle)\s+(saptaha|soptaho|hafte|week)\b/g,'last week')
+      .replace(/\b(ei|ehi|is|iss)\s+(saptaha|soptaho|hafte|week)\b/g,'this week')
+      .replace(/\b(kitne bar|kitni baar|kitne baar|kitni bar|kitnibar|koto bar|kotobar|koybar|kobar|kete thara|ketethara|kete dina|kitne din|koydin)\b/g,'count')
+      .replace(/\b(bar bar|baar baar|barambar|barbar|punithare|dobara|abar)\b/g,'repeated')
+      .replace(/\b(pichli baar|pichhli baar|last time|sesa thara|shesh bar|aakhri|akhri|sesh|shesh|kab|kobe)\b/g,'last')
+      .replace(/\b(gata kali|gatakali|goto kal|gota kal|gotokal|beeta hua kal|bite kal|bita kal)\b/g,'yesterday')
+      .replace(/\b(agami kal|agamikal|aasanta kali|asanta kali|aane wala kal|ane wala kal)\b/g,'tomorrow')
+      .replace(/\b(aajke|ajke|aaj|aj|aaji|aji)\b/g,'today')
+      .replace(/\b(submit|jama)\b(?=.*\b(heichi|hoichi|hoyeche|hoyechhe|hoyche|hua|hui|kiya|karichi|korechi|holo|status)\b)/g,'submission')
+      .replace(/\bjama\b/g,'submit');
+    if (/\b(kal|kalke|kali)\b/.test(q) && !readDate(q)) {
+      const past = /\b(tha|thi|thaa|thila|thili|chilo|chhilo|chilam|karithili|korechilam|kiya)\b/.test(q);
+      const future = /\b(hoga|hogi|hobe|heba|rahunga|karibi|karunga|korbo|kali)\b/.test(q);
+      if (!past && !future && /\b(duty|shift|lineup|position|leave|off day)\b/.test(q)) return {lang,ambiguous:true};
+      q = q.replace(/\b(kal|kalke|kali)\b/g,past ? 'yesterday' : 'tomorrow');
+    }
+    return {lang,q};
+  }
+
+  // Keep operator names, register position labels and dates as entered.
+  const wording = {
+
+    'Report access changed. Please refresh.': ['Report access badal gaya hai. Refresh karein.','Report access bodle geche. Refresh korun.','Report access badalichi. Refresh karantu.',"रिपोर्ट की अनुमति बदल गई है। रिफ्रेश करें।","রিপোর্ট দেখার অনুমতি বদলেছে। রিফ্রেশ করুন।"],
+    'Start date must come before end date.': ['Shuru ki tarikh pehle honi chahiye.','Shurur tarikh age hote hobe.','Arambha tarikha agare rahiba darkar.',"शुरू की तारीख पहले होनी चाहिए।","শুরুর তারিখ আগে হতে হবে।"],
+    'I cannot verify personal OT from the duty records. Please check with your supervisor.': ['OT ke liye supervisor se poochhein.','OT er jonno supervisor ke jiggesh korun.','OT pain supervisor ku pacharantu.',"अपने ओटी की पुष्टि सुपरवाइज़र से करें।","আপনার ওটি সুপারভাইজারের কাছে যাচাই করুন।"],
+    'Use Submission status for the current published lineup.': ['Submission status sirf abhi ki published lineup ke liye hai.','Submission status shudhu bortoman published lineup er jonno.','Submission status kebala bartamana published lineup pain.',"मौजूदा प्रकाशित सूची के लिए सबमिशन स्टेटस देखें।","বর্তমান প্রকাশিত তালিকার জন্য সাবমিশন স্ট্যাটাস দেখুন।"],
+    'Published': ['Aapki duty publish ho gayi hai','Apnar duty publish hoyeche','Apananka duty publish heichi',"आपकी ड्यूटी प्रकाशित हो गई है","আপনার ডিউটি প্রকাশিত হয়েছে"],
+    'Submitted': ['Duty submit ho gayi hai','Duty submit hoyeche','Duty submit heichi',"ड्यूटी सबमिट हो गई है","ডিউটি জমা হয়েছে"],
+    'Pending': ['Duty submit karna baaki hai','Duty submit kora baki','Duty submit kariba baki achhi',"ड्यूटी सबमिट करना बाकी है","ডিউটি জমা দেওয়া বাকি"],
+    'Status unavailable': ['Status nahi mila','Status paoa jayni','Status milila nahin',"स्थिति नहीं मिली","স্ট্যাটাস পাওয়া যায়নি"],
+    'Off Day': ['Aapka off day hai','Apnar off day','Apananka off day',"आपका ऑफ डे है","আপনার অফ ডে"],
+    'Leave': ['Aap chhutti par hain','Apnar chhuti ache','Apananka chhuti achhi',"आप छुट्टी पर हैं","আপনার ছুটি আছে"],
+    'Standby': ['Aap standby par hain','Apni standby te achhen','Apana standby re achhanti',"आप स्टैंडबाय पर हैं","আপনি স্ট্যান্ডবাইতে আছেন"],
+    'Duty Register': ['Aapki duty ka hisaab','Apnar dutyr hisab','Apananka duty hisab',"आपकी ड्यूटी का विवरण","আপনার ডিউটির বিবরণ"],
+    'Leave Register': ['Chhutti ka hisaab','Chhutir hisab','Chhuti hisab',"छुट्टी का विवरण","ছুটির বিবরণ"],
+    'Leave days': ['Chhutti ke din','Chhutir din','Chhuti dina',"छुट्टी के दिन","ছুটির দিন"],
+    'Monthly Report': ['Mahine ki report','Maser report','Masara report',"मासिक रिपोर्ट","মাসিক রিপোর্ট"],
+    'Weekly Off': ['Haftawar chhutti','Saptahik chhuti','Saptahika chhuti',"साप्ताहिक अवकाश","সাপ্তাহিক ছুটি"],
+    'My Due History': ['Aapki pichhli duty','Apnar ager duty','Apananka agara duty',"आपकी पिछली ड्यूटी","আপনার আগের ডিউটি"],
+    ' days · Last ': [' din · Pichhli duty ',' din · Ager duty ',' dina · Sesa duty '," दिन · पिछली ड्यूटी "," দিন · আগের ডিউটি "],
+    'Repeated Duty': ['Dobara ki gayi duty','Ekoi position e abar duty','Gote position re puni duty',"दोहराई गई ड्यूटी","একই পজিশনে পুনরায় ডিউটি"],
+    'Total repeats': ['Kul baar dohrayi gayi','Mot bar repeat hoyeche','Mota repeat heichi',"कुल दोहराव","মোট পুনরাবৃত্তি"],
+    ' repeat(s)': [' baar repeat',' bar repeat',' thara repeat'," बार दोहराव"," বার পুনরাবৃত্তি"],
+    'First ': ['Pehli baar ','Prothom bar ','Prathama thara ',"पहली बार ","প্রথম বার "],
+    'Repeated ': ['Dobara ','Abar ','Puni ',"दोबारा ","আবার "],
+    'First duty per position and shift each Monday–Sunday counts as normal.': ['Somvar se Ravivar tak ek hi shift aur position ki pehli duty normal hai.','Sombar theke Robibar eki shift o position e prothom duty normal.','Somabar ru Rabibar gote shift aau position re prathama duty normal.',"सोमवार से रविवार तक एक ही शिफ्ट और पोजीशन की पहली ड्यूटी सामान्य मानी जाती है।","সোমবার থেকে রবিবার একই শিফট ও পজিশনে প্রথম ডিউটি স্বাভাবিক হিসেবে ধরা হয়।"],
+    'No published lineup available for this date. Please check again after publication.': ['Is tarikh ki published duty abhi nahi mili. Publish hone ke baad dekhein.','Ei tarikher published duty ekhono paoa jayni. Publish hole abar dekhun.','Ehi tarikhara published duty ebe milini. Publish hele puni dekhantu.',"इस तारीख की प्रकाशित ड्यूटी अभी उपलब्ध नहीं है। प्रकाशन के बाद फिर देखें।","এই তারিখের প্রকাশিত ডিউটি এখনও পাওয়া যায়নি। প্রকাশের পর আবার দেখুন।"],
+    'Could not verify your duty. Please try again.': ['Duty check nahi ho payi. Phir koshish karein.','Duty check kora jayni. Abar cheshta korun.','Duty check heiparila nahin. Puni try karantu.',"ड्यूटी की पुष्टि नहीं हो पाई। फिर कोशिश करें।","ডিউটি যাচাই করা যায়নি। আবার চেষ্টা করুন।"],
+    'Please ask about your own duty.': ['Apni duty ke baare mein poochhein.','Nijer duty niye jiggesh korun.','Nija duty bisayare pacharantu.',"अपनी ड्यूटी के बारे में पूछें।","নিজের ডিউটি সম্পর্কে জিজ্ঞাসা করুন।"],
+    'This section is disabled by the supervisor.': ['Supervisor ne yeh section band rakha hai.','Supervisor ei section bondho rekhechhen.','Supervisor ehi section band rakhichhanti.',"सुपरवाइज़र ने यह सुविधा बंद रखी है।","সুপারভাইজার এই সুবিধাটি বন্ধ রেখেছেন।"],
+    'My Due History is disabled.': ['My Due History band hai.','My Due History bondho ache.','My Due History band achhi.',"My Due History बंद है।","My Due History বন্ধ আছে।"],
+    'No duty found for you in the register.': ['Register mein aapki duty nahi mili.','Register e apnar duty paoa jayni.','Register re apananka duty milila nahin.',"रजिस्टर में आपकी ड्यूटी नहीं मिली।","রেজিস্টারে আপনার ডিউটি পাওয়া যায়নি।"],
+    'No matching recorded duties.': ['Koi duty nahi mili.','Kono duty paoa jayni.','Kounasi duty milila nahin.',"कोई ड्यूटी नहीं मिली।","কোনও ডিউটি পাওয়া যায়নি।"],
+    'Shift schedule unavailable.': ['Shift ki jankari nahi mili.','Shift er tothyo paoa jayni.','Shift tathya milila nahin.',"शिफ्ट की जानकारी नहीं मिली।","শিফটের তথ্য পাওয়া যায়নি।"],
+    'Multiple entries found. Please confirm with your supervisor.': ['Ek se zyada entry hain. Supervisor se poochhein.','Ekadhik entry ache. Supervisor ke jiggesh korun.','Ekadhika entry achhi. Supervisor ku pacharantu.',"एक से ज़्यादा एंट्री हैं। सुपरवाइज़र से पूछें।","একাধিক এন্ট্রি আছে। সুপারভাইজারকে জিজ্ঞাসা করুন।"],
+    'Your name was not found in the published lineup. Please check with your supervisor.': ['Lineup mein aapka naam nahi mila. Supervisor se poochhein.','Lineup e apnar naam nei. Supervisor ke jiggesh korun.','Lineup re apananka naam milini. Supervisor ku pacharantu.',"प्रकाशित सूची में आपका नाम नहीं मिला। सुपरवाइज़र से पूछें।","প্রকাশিত তালিকায় আপনার নাম নেই। সুপারভাইজারকে জিজ্ঞাসা করুন।"],
+    'Leave recorded.': ['Chhutti darj hai.','Chhuti lekha ache.','Chhuti record heichi.',"छुट्टी दर्ज है।","ছুটি নথিভুক্ত আছে।"],
+    'No leave entry found.': ['Chhutti ki entry nahi mili.','Chhutir entry paoa jayni.','Chhuti entry milini.',"छुट्टी दर्ज नहीं है।","ছুটির এন্ট্রি পাওয়া যায়নি।"],
+    'The duty portal is under maintenance.': ['Portal ka maintenance chal raha hai.','Portal er maintenance cholchhe.','Portal maintenance chalichi.',"पोर्टल का रखरखाव चल रहा है।","পোর্টালের রক্ষণাবেক্ষণ চলছে।"],
+    'Operator access is locked.': ['Operator access band hai.','Operator access bondho ache.','Operator access band achhi.',"ऑपरेटर का एक्सेस बंद है।","অপারেটরের অ্যাক্সেস বন্ধ আছে।"],
+    'Duty checking is in testing mode. Please try later.': ['Testing chal rahi hai. Baad mein dekhein.','Testing cholchhe. Pore dekhun.','Testing chalichi. Pare dekhantu.',"टेस्टिंग चल रही है। बाद में देखें।","পরীক্ষা চলছে। পরে দেখুন।"],
+    'Please wait for dashboard sync or sign in again.': ['Dashboard sync hone dein ya dobara login karein.','Dashboard sync hote din ba abar login korun.','Dashboard sync heba jae apeksha karantu ba puni login karantu.',"डैशबोर्ड सिंक होने दें या दोबारा लॉग इन करें।","ড্যাশবোর্ড সিঙ্ক হতে দিন অথবা আবার লগ ইন করুন।"],
+    'Repeated Duty needs My Monthly Report, which is disabled.': ['My Monthly Report band hai, isliye repeat nahi gin sakte.','My Monthly Report bondho tai repeat gona jachhe na.','My Monthly Report band achhi, tenu repeat gani heuni.',"My Monthly Report बंद है, इसलिए दोहराव नहीं गिन सकते।","My Monthly Report বন্ধ থাকায় পুনরাবৃত্তি গোনা যাচ্ছে না।"],
+    'Repeated Duty needs Check Shift Schedule, which is disabled.': ['Check Shift Schedule band hai, isliye repeat nahi gin sakte.','Check Shift Schedule bondho tai repeat gona jachhe na.','Check Shift Schedule band achhi, tenu repeat gani heuni.',"Check Shift Schedule बंद है, इसलिए दोहराव नहीं गिन सकते।","Check Shift Schedule বন্ধ থাকায় পুনরাবৃত্তি গোনা যাচ্ছে না।"],
+    'Repeated Duty needs the R3 shift for ': ['In tarikhon ki R3 shift chahiye ','Ei tarikher R3 shift dorkar ','Ehi tarikhara R3 shift darkar ',"इन तारीखों की R3 शिफ्ट चाहिए ","এই তারিখগুলির R3 শিফট প্রয়োজন "],
+    '. Please refresh the shift schedule.': ['. Shift Schedule refresh karein.','. Shift Schedule refresh korun.','. Shift Schedule refresh karantu.',"। शिफ्ट शेड्यूल रिफ्रेश करें।","। শিফটের সূচি রিফ্রেশ করুন।"],
+    'Submission status could not be verified for ': ['Is din ka submission check nahi hua ','Ei diner submission check hoyni ','Ehi dinara submission check heini ',"इस तारीख का सबमिशन जाँच नहीं पाए ","এই তারিখের সাবমিশন যাচাই করা যায়নি "],
+    'No matching Due History yet. Refresh the dashboard and try again.': ['Due History nahi mili. Dashboard refresh karein.','Due History paoa jayni. Dashboard refresh korun.','Due History milini. Dashboard refresh karantu.',"पिछली ड्यूटी नहीं मिली। डैशबोर्ड रिफ्रेश करें।","আগের ডিউটি পাওয়া যায়নি। ড্যাশবোর্ড রিফ্রেশ করুন।"]
+  };
+  // Map the two scripts to the same duty questions used by Roman input.
+  const dutyTerms = new Map();
+  for (const [term, variants] of Object.entries({
+    today:'आज आजका আজ আজকে আজকের',
+    yesterday:'গতকাল গতকালের গতকালকে',
+    tomorrow:'আগামীকাল আগামিকাল আগামীকালের আগামিকালের আগামীকালকে',
+    kal:'कल কাল কালকে কালকের',
+    thi:'था थी थे थीं ছিল ছিলাম ছিলো করেছিলাম',
+    hogi:'होगा होगी होंगे रहूँगा करूंगा হবে থাকবো করবো করব',
+    duty:'ड्यूटी ड्युटी ड्यूटियां ड्यूटियाँ डियूटी डूटी ड्यूटि ड्यूटियों ड्यूटीज़ काम ডিউটি ডিউটির ডিউটিতে ডিউটিটা ডিউটিগুলো ডিউটী ड्युटि কাজ',
+    position:'पोजीशन पोजिशन पोस्ट जगह পজিশন পজিশনে পজিশনের পোস্ট পোস্টে',
+    shift:'शिफ्ट सिफ्ट पाली শিফট শিফটের শিফটে শিফটটা সিফট শিফ্ট শিফ্টে',
+    report:'रिपोर्ट विवरण जानकारी डिटेल्स हिसाब রিপোর্ট বিবরণ হিসাব হিসেব তথ্য ডিটেলস',
+    history:'इतिहास हिस्ट्री রেকর্ড হিস্ট্রি ইতিহাস',
+    repeated:'रिपीट रिपीटेड दोबारा दोहराई दोहराया बारबार রিপিট রিপিটেড পুনরাবৃত্তি বারবার আবার',
+    due:'ड्यू বাকি ডিউ',
+    last:'कब आखिरी आख़िरी अंतिम কবে শেষ শেষবার',
+    count:'कितनीबार কতবার কবার কয়বার কতদিন',
+    leave:'छुट्टी छुट्टियां छुट्टियाँ अवकाश लीव ছুটি ছুটিতে ছুটির লিভ',
+    'off day':'ऑफ ऑफडे অফ অফডে',
+    ot:'ओटी ওটি',
+    submit:'सबमिट जमा সাবমিট জমা',
+    submission:'सबमिशन स्थिति स्टेटस সাবমিশন স্ট্যাটাস অবস্থা',
+    hua:'हुई हुआ किया गया হয়েছে হয়েছে করেছি হলো হল',
+    change:'बदलें बदलो बदलना বদলাও পরিবর্তন',
+    cancel:'रद्द বাতিল',
+    delete:'हटाओ মুছুন',
+    machine:'मशीन मशीनों মেশিন মেশিনে মেশিনের মেশিনটা মেসিনে',
+    reliever:'रिलीवर  রিলিভার রিলিভারে রিলিভারের',
+    destacker:'डीस्टैकर डिस्टैकर डेस्टैकर ডিস্ট্যাকার ডিস্ট্যাকারে ডেস্ট্যাকার ডেস্ট্যাকারে',
+    acb:'एसीबी এসিবি এসিবিতে এসিবির', ccb:'सीसीबी সিসিবি সিসিবিতে সিসিবির',
+    'c-off':'सीऑफ সিঅফ সিঅফে', standby:'स्टैंडबाय স্ট্যান্ডবাই স্ট্যান্ডবাইতে',
+    a:'ए এ', b:'बी বি', c:'सी সি',
+    january:'जनवरी জানুয়ারি জানুয়ারী জানুয়ারির', february:'फरवरी फ़रवरी ফেব্রুয়ারি ফেব্রুয়ারী ফেব্রুয়ারির',
+    march:'मार्च মার্চ মার্চের', april:'अप्रैल এপ্রিল এপ্রিলের', may:'मई মে মের',
+    june:'जून জুন জুনের', july:'जुलाई জুলাই জুলাইয়ের', august:'अगस्त আগস্ট অগাস্ট আগস্টের',
+    september:'सितंबर सितम्बर সেপ্টেম্বর সেপ্টেম্বরের', october:'अक्टूबर অক্টোবর অক্টোবরের',
+    november:'नवंबर नवम्बर নভেম্বর নভেম্বরের', december:'दिसंबर दिसम्बर ডিসেম্বর ডিসেম্বরের',
+    ashok:'अशोक অশোক অশোকের', goutam:'गौतम গৌতম গৌতমের', tarun:'तरुण तरुन তরুণ তরুণের তরুন তরুনের',
+    rintu:'रिंटू रिंटु रिन्टू রিন্টু রিন্টুর', santu:'संतू संतु সান্টু সান্টুর সন্তু সন্তুর',
+    koushik:'कौशिक কৌশিক কৌশিকের', kamal:'कमल কমল কমলের', prakash:'प्रकाश প্রকাশ প্রকাশের',
+    sougata:'सौगत সৌগত সৌগতর সৌগতের', sudhansu:'सुधांशु সুধাংশু সুধাংশুর'
+  })) {
+    for (const variant of variants.normalize('NFC').split(/\s+/)) dutyTerms.set(variant,term);
+  }
+  function parseQuestion(text) {
+    const lang = /[\u0980-\u09ff]/.test(text) ? 'bengali' : /[\u0900-\u0963\u0966-\u097f]/.test(text) ? 'hindi' : '';
+    if (!lang) return parseRoman(text);
+    const normalized = lower(text).normalize('NFC').replace(/[\u200c\u200d]/g,'')
+      .replace(/[०-९০-৯]/g,digit => String(digit.charCodeAt(0) - (digit >= '০' ? 0x9e6 : 0x966)))
+      .replace(/\s+/g,' ')
+      .replace(/बीता हुआ कल|बीते कल|গত কাল/g,' yesterday ')
+      .replace(/आने वाल[ेा] कल|आने वाली कल|আগামী কাল|আগামি কাল/g,' tomorrow ')
+      .replace(/इस मह[िी]न[ेा]|चालू माह|इस माह|এই মাস[ে]?|এ মাস[ে]?|চলতি মাস[ে]?/g,' this month ')
+      .replace(/पिछल[ेा] मह[िी]न[ेा]|पिछले माह|গত মাসে?|গতমাসে?|আগের মাসে?/g,' last month ')
+      .replace(/अगले महीने|আগামী মাসে?/g,' next month ')
+      .replace(/इस सप्ताह|इस हफ्ते|এই সপ্তাহে?/g,' this week ')
+      .replace(/पिछले सप्ताह|पिछले हफ्ते|গত সপ্তাহে?/g,' last week ')
+      .replace(/कितन[ीे] (बार|दिन)|কত (বার|দিন)|কয় বার/g,' count ')
+      .replace(/बार[- ]बार|बार फिर|বার বার|एक ही (पोजीशन|जगह)|একই পজিশনে/g,' repeated ')
+      .replace(/पिछली बार|पिछली ड्यूटी/g,' last duty ')
+      .replace(/डी[- ]स्टैकर|ডি[- ]স্ট্যাকারে?/g,' destacker ')
+      .replace(/लेफ्ट साइड|লেফট সাইডে?/g,' left side ')
+      .replace(/सी[- ]ऑफ|সি[- ]অফে?/g,' c-off ')
+      .replace(/स्टैंड बाय|স্ট্যান্ড বাই/g,' standby ')
+      .replace(/[\u0900-\u0963\u0970-\u097f\u0980-\u09e5\u09f0-\u09ff]+/g,token => ' '+(dutyTerms.get(token) || token)+' ');
+    const parsed = parseRoman(normalized);
+    return {...parsed,lang};
+  }
+
+  function romanReply(reply,lang) {
+    if (lang === 'en') return reply;
+    const i = {hi:0,bn:1,od:2,hindi:3,bengali:4}[lang];
+    if (wording[reply]) return wording[reply][i];
+    if (reply === 'ambiguous') return ['Kal se matlab beeta hua kal ya aane wala kal? Tarikh DD/MM/YYYY mein likhein.','Kal bolte gotokal na agamikal? Tarikh DD/MM/YYYY e likhun.','Gatakali na aasanta kali? Tarikha DD/MM/YYYY re lekhantu.',"कल से आपका मतलब बीता हुआ कल है या आने वाला कल? तारीख DD/MM/YYYY में लिखें।","কাল বলতে গতকাল না আগামীকাল? তারিখ DD/MM/YYYY হিসেবে লিখুন।"][i];
+    if (reply === help) return ['Apni duty ke baare mein poochhein. Jaise “Aaj meri duty kahan hai?”','Nijer duty niye jiggesh korun. Jemon “Aaj amar duty kothay?”','Nija duty bisayare pacharantu. Jemiti “Aaji mora duty kouthi?”',"अपनी ड्यूटी के बारे में पूछें। जैसे “आज मेरी ड्यूटी कहाँ है?”","নিজের ডিউটি সম্পর্কে জিজ্ঞাসা করুন। যেমন “আজ আমার ডিউটি কোথায়?”"][i];
+    if (reply.includes('DD/MM/YYYY') || reply.startsWith('Please ask for one date')) return ['Kaunsi tarikh? DD/MM/YYYY mein likhein.','Kon tarikh? DD/MM/YYYY e likhun.','Keun tarikha? DD/MM/YYYY re lekhantu.',"कौन सी तारीख? DD/MM/YYYY में लिखें।","কোন তারিখ? DD/MM/YYYY হিসেবে লিখুন।"][i];
+    if (/month and year/i.test(reply)) return ['Mahina aur saal likhein.','Mas aar bochhor likhun.','Masa aau barsa lekhantu.',"महीना और साल लिखें।","মাস ও বছর লিখুন।"][i];
+    if (reply.includes('through today')) return ['Sirf aaj tak ka record mil sakta hai.','Aaj porjonto record paoa jabe.','Aaji paryanta record miliba.',"आज तक का रिकॉर्ड ही उपलब्ध है।","আজ পর্যন্ত রেকর্ড পাওয়া যাবে।"][i];
+    if (reply.includes('read-only')) return ['Yahan sirf duty dekh sakte hain.','Ekhane shudhu duty dekhte parben.','Ethare kebala duty dekhiparibe.',"यहाँ आप सिर्फ ड्यूटी देख सकते हैं।","এখানে শুধু ডিউটি দেখা যায়।"][i];
+    if (/^\d{2}\/\d{2}\/\d{4} · R3 Shift [ABC]$/i.test(reply)) {
+      return reply.replace('R3 Shift', ['Aapki R3 Shift','Apnar R3 Shift','Apananka R3 Shift',"आपकी R3 शिफ्ट","আপনার R3 শিফট"][i]);
+    }
+    const parts = reply.split(' · ');
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(parts[0]) && parts[1] && !parts[1].includes('\n') && !wording[parts[1]]) {
+      parts[1] = ['Aapki duty thi ','Apnar duty chilo ','Apananka duty thila ',"आपकी ड्यूटी थी ","আপনার ডিউটি ছিল "][i] + parts[1];
+      return parts.join(' · ');
+    }
+    return reply.split('\n').map(line => {
+      if (wording[line]) return wording[line][i];
+      for (const [key,values] of Object.entries(wording)) {
+        if (line.includes(key)) line = line.replace(key,values[i]);
+      }
+      return line;
+    }).join('\n');
+  }
+
+  // Resolve both ends before the single-month clarification. A bare end
+  // month includes its last calendar day, even in a leap year.
+  function dutyPeriod(question,today) {
+    const text = question.replace(/(\d)(?=to|till|until|through|se|ru|theke)/g,'$1 ')
+      .replace(/\b(to|till|until|through|se|ru|theke)(?=\d)/g,'$1 ')
+      .replace(/(\d)(st|nd|rd|th)\b/g,'$1')
+      .replace(/(\d)(?=[a-z])/g,'$1 ').replace(/([a-z])(?=\d)/g,'$1 ')
+      .replace(/([a-z]),(?=\s*\d)/g,'$1');
+    const ordered = text.replace(/\b([a-z]{3,})\s+(\d{1,2}),?\s+(20\d{2})\b/g,
+      (whole,word,day,year) => findMonths([word]).length === 1 ? day+' '+word+' '+year : whole);
+    const dates = [];
+    for (const token of ordered.matchAll(/\b\d+[./-]\d+[./-]\d+\b|\b(?:(\d{1,2})\s+)?([a-z]{3,})\.?(?:\s+(20\d{2})\b)?/g)) {
+      if (!token[2]) {
+        const value = readDate(token[0]);
+        dates.push({index:token.index,end:token.index+token[0].length,value,year:value.slice(0,4)});
+        continue;
+      }
+      const months = findMonths([token[2]]);
+      if (months.length !== 1) continue;
+      dates.push({index:token.index,end:token.index+token[0].length,day:token[1],month:months[0],year:token[3]});
+    }
+    if (dates.length < 2) {
+      // An incomplete range must not silently turn into a one-month report.
+      if (dates.length === 1 && /\b(to|through|until|till|theke)\s+(?:\d|[a-z]+\s+20\d{2})/.test(ordered)) {
+        return {error:'Please enter two dates in DD/MM/YYYY format.'};
+      }
+      return null;
+    }
+    if (dates.length > 2) return {error:'Please enter two dates in DD/MM/YYYY format.'};
+    const [left,right] = dates;
+    const connector = ordered.slice(left.end,right.index).trim();
+    if (!/^(?:to|till|until|through|se|ru|theke|tharu|থেকে|से|[-–—])$/.test(connector) &&
+        !(left.value && right.value && !connector)) return null;
+    function resolve(part,other,isEnd) {
+      if ('value' in part) return part.value;
+      const year = part.year || other.year || today.slice(0,4);
+      const month = String(part.month+1).padStart(2,'0');
+      const lastDay = new Date(Date.UTC(+year,part.month+1,0)).getUTCDate();
+      return readDate([part.day || (isEnd ? lastDay : 1),month,year].join('/'));
+    }
+    const start = resolve(left,right,false);
+    const end = resolve(right,left,true);
+    if (!start || !end) return {error:'Please enter a valid date as DD/MM/YYYY.'};
+    if (start > end) return {error:'Start date must come before end date.'};
+    return {start,end};
+  }
+
+
   async function answer(question,op) {
     const q = lower(question);
     const pos = position(q);
@@ -9073,7 +9359,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     const names = q.split(/[^a-z]+/);
     if (DEFAULT_OPERATORS.some(item => lower(item.name) !== lower(op) && names.includes(lower(item.name)))) return 'Please ask about your own duty.';
     if (/\b(change|cancel|delete|edit|swap|apply|withdraw|submit|save)\b/.test(q) && !/\b(status|done|heichi|karichi)\b/.test(q)) return 'Relay 3 AI Assistant is read-only. Use the relevant portal menu for changes.';
-    const dutyWords = /\b(repeat|repeated|repeats|duty|duties|position|shift|lineup|due|submission|submitted|off day|leave|ot|history|kaama|kam|post|submit)\b/;
+    const dutyWords = /\b(report|repeat|repeated|repeats|duty|duties|position|shift|lineup|due|submission|submitted|off day|leave|ot|history|kaama|kam|post|submit)\b/;
     const dateOnly = /^(?:today|tomorrow|yesterday|aaji|aji|kali|gatakali|[0-9./-]+)[?.! ]*$/;
     if (!pos && !dutyWords.test(q) && !dateOnly.test(q)) return help;
     if (/\bot\b/.test(q)) return 'I cannot verify personal OT from the duty records. Please check with your supervisor.';
@@ -9083,19 +9369,25 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     const matches = findMonths(names);
     const selected = matches[0] ?? -1;
     const clarify = 'Which month? Please ask again with a month and year, e.g. November 2026 duty details.';
-    if (matches.length > 1) return clarify;
+    const period = dutyPeriod(q,today);
+    if (period?.error) return period.error;
+    if (!period && matches.length > 1) return clarify;
     const relativeMonth = /\b(this|current|last|next) month\b|gata maasa|ei maasa|ei masa/.test(q);
     if (!date && selected < 0 && !relativeMonth) {
       const monthLike = names.some(word => word.length > 3 && monthNames.some(month => word.startsWith(month.slice(0,3))));
       if (monthLike || /\b(monthly|month)\b/.test(q)) return clarify;
     }
     const year = q.match(/\b20\d\d\b/)?.[0];
-    if (/\b(repeat|repeated|repeats|repeating)\b/.test(q)) return repeatedHistory(op,pos,q,today,selected,year);
+    if (/\b(repeat|repeated|repeats|repeating)\b/.test(q)) return repeatedHistory(op,pos,q,today,selected,year,period);
     const submission = /\b(submission|submit|submitted|pending)\b/.test(q);
-    if ((q.match(/\d+[./-]\d+[./-]\d+/g) || []).length > 1) return 'Please ask for one date or one month at a time.';
-    if (!date && selected < 0 && /\d+[./-]\d+/.test(q)) return 'Please enter a valid date as DD/MM/YYYY.';
+    if (!period && (q.match(/\d+[./-]\d+[./-]\d+/g) || []).length > 1) return 'Please ask for one date or one month at a time.';
+    if (!period && !date && selected < 0 && /\d+[./-]\d+/.test(q)) return 'Please enter a valid date as DD/MM/YYYY.';
     const topic = /\bleave\b/.test(q) ? 'leave' : /\boff day\b/.test(q) ? 'off' : '';
     if (topic === 'leave' && !allowed('leaveEntry')) return disabled;
+    if (period) {
+      if (!allowed('monthlyReport')) return disabled;
+      return report(op,pos,period.start.slice(0,7),today,topic,period);
+    }
     if (!date && (selected >= 0 || /\b(month|monthly|maasare|masare|count|times|thara)\b/.test(q))) {
       if (!allowed('monthlyReport')) return disabled;
       if (selected >= 0 && /\b\d{1,2}\b/.test(q)) return 'Please enter a specific date as DD/MM/YYYY.';
@@ -9105,7 +9397,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
       else if (year || /next month/.test(q)) return 'Please specify the month and year.';
       return report(op,pos,month,today,topic);
     }
-    if (!date && /\b(due|last|sesa|shesha|kebe|history)\b/.test(q) && !/last week/.test(q)) return allowed('myDueHistory') ? due(op,pos) : 'My Due History is disabled.';
+    if (!date && !/\b(today|tomorrow|yesterday)\b/.test(q) && /\b(due|last|sesa|shesha|kebe|history)\b/.test(q) && !/last week/.test(q)) return allowed('myDueHistory') ? due(op,pos) : 'My Due History is disabled.';
     const yesterday = /\b(yesterday|gatakali|gata kali)\b/.test(q);
     const tomorrow = /\b(tomorrow|kali|aasanta kali|asanta kali)\b/.test(q);
     const current = /\b(today|aaji|aji|now)\b/.test(q);
@@ -9156,7 +9448,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     input.value = '';
     log.replaceChildren();
     el('bootName').textContent = owner + ' · Personal duty assistant';
-    bubble('Hi ' + owner + '! Ask about your duty, shift or history. Try “Repeated duty” or enter a date in DD/MM/YYYY.');
+    bubble('Hi ' + owner + '! Ask in English, বাংলা, हिन्दी, Roman Bengali, Roman Hindi or Roman Odia. Try “Repeated duty” or enter a date in DD/MM/YYYY.');
     dialog.showModal();
   };
   el('bootClose').onclick = () => dialog.close();
@@ -9171,21 +9463,285 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
   new MutationObserver(guard).observe(dashboard,{attributes:true,attributeFilter:['class']});
   window.addEventListener('storage',guard);
   guard();
+  const historyPage = el('pageAIHistory');
+  const historyRequest = (action,values) => new Promise(resolve => postSougataLetterRequest_(action,values,resolve));
+  function historyOutcome(reply) {
+    if (reply === help) return 'Unanswered';
+    if (reply === 'ambiguous' || /DD\/MM\/YYYY|month and year|one date|start date/i.test(reply)) return 'Clarification';
+    if (/disabled|read-only|access is locked|access changed|own duty|testing mode/.test(reply)) return 'Restricted';
+    if (/could not|cannot verify|unavailable|maintenance|dashboard sync|needs the R3 shift|not be verified/i.test(reply)) return 'Unavailable';
+    return 'Answered';
+  }
+
+  function startHistory(operator,question) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const exchangeId = Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    const entry = {operator,question,exchangeId};
+    async function save(outcome,answer) {
+      const payload = {...entry,outcome,answer};
+      const result = await historyRequest('recordAssistantExchange',payload);
+      if (outcome !== 'Pending' && result?.status !== 'success') {
+        const retry = await historyRequest('recordAssistantExchange',payload);
+        if (retry?.status !== 'success') console.warn('Assistant history could not be synced.');
+      }
+    }
+    // A slow lookup can outlive the chat window. The server accepts either arrival order.
+    const timer = setTimeout(()=>save('Pending','').catch(()=>{}),1200);
+    return (outcome,answer) => {
+      clearTimeout(timer);
+      save(outcome,answer).catch(()=>console.warn('Assistant history request failed.'));
+    };
+  }
+
+  const historyFields = ['ahName','ahState','ahMode','ahMonth','ahYear','ahStart','ahEnd'].map(el);
+  const nameFilter = el('ahName');
+  const stateFilter = el('ahState');
+  const modeFilter = el('ahMode');
+  const message = el('ahMessage');
+  const pdfButton = el('ahPDF');
+  let historyRows = [];
+  let filtered = [];
+  let shown = 0;
+  let generation = 0;
+  let loading = false;
+  const historyVisible = () => historyPage.classList.contains('active') && isAshokAdminSession_();
+  const stamp = value => display(value.slice(0,10)) + ' ' + value.slice(11) + ' IST';
+  const addText = (parent,tag,text) => {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    parent.append(element);
+    return element;
+  };
+  function clearHistory() {
+    historyRows = [];
+    filtered = [];
+    shown = 0;
+    el('ahEntries').replaceChildren();
+    el('ahCounts').replaceChildren();
+    el('ahMore').hidden = true;
+    message.textContent = '';
+    pdfButton.disabled = true;
+  }
+  function hideHistory() {
+    generation++;
+    loading = false;
+    clearHistory();
+    nameFilter.options.length = 1;
+    el('ahYear').replaceChildren();
+    historyFields.forEach(field=>field.value = '');
+    el('ahRefresh').disabled = false;
+    if (historyPage.classList.contains('active')) showPage('pageLogin');
+  }
+  new MutationObserver(()=>{
+    if (!historyVisible()) hideHistory();
+  }).observe(historyPage,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('storage',()=>{
+    if (historyPage.classList.contains('active') && !historyVisible()) hideHistory();
+  });
+  function showMore() {
+    if (!historyVisible()) return;
+    for (const [time,name,question,answer,state] of filtered.slice(shown,shown+30)) {
+      const item = document.createElement('article');
+      const header = document.createElement('header');
+      item.append(header);
+      addText(header,'strong',name);
+      addText(header,'time',stamp(time));
+      addText(header,'small',state).dataset.state = state;
+      addText(item,'h3',question);
+      addText(item,'p',answer || 'No response recorded yet.');
+      el('ahEntries').append(item);
+      shown++;
+    }
+    el('ahMore').hidden = shown >= filtered.length;
+  }
+  function applyFilters() {
+    if (!historyVisible() || loading) return;
+    const mode = modeFilter.value;
+    for (const field of [el('ahMonth'),el('ahYear')]) field.parentElement.hidden = mode !== 'month';
+    for (const field of [el('ahStart'),el('ahEnd')]) field.parentElement.hidden = mode !== 'range';
+    const start = mode === 'range' ? el('ahStart').value : '';
+    const end = mode === 'range' ? el('ahEnd').value : '';
+    const month = mode === 'month' ? el('ahYear').value+'-'+el('ahMonth').value : '';
+    shown = 0;
+    el('ahCounts').replaceChildren();
+    el('ahEntries').replaceChildren();
+    if (start && end && start > end) {
+      filtered = [];
+      message.textContent = 'Start date must be on or before end date.';
+      pdfButton.disabled = true;
+      el('ahMore').hidden = true;
+      return;
+    }
+    filtered = historyRows.filter(([time,name,,,state])=>{
+      const date = time.slice(0,10);
+      return (!nameFilter.value || nameFilter.value === name) && (!stateFilter.value || stateFilter.value === state)
+        && date.startsWith(month) && (!start || start <= date) && (!end || date <= end);
+    });
+    const counts = new Map();
+    let unanswered = 0;
+    for (const [time,name,,,state] of filtered) {
+      counts.set(name,(counts.get(name)||0)+1);
+      if (state === 'Unanswered') unanswered++;
+    }
+    message.textContent = filtered.length ? filtered.length+' questions · '+unanswered+' unanswered' : 'No questions found.';
+    for (const [name,total] of [...counts].sort((a,b)=>b[1]-a[1])) addText(el('ahCounts'),'span',name+' · '+total);
+    pdfButton.disabled = !filtered.length;
+    showMore();
+  }
+  async function loadHistory() {
+    if (!historyVisible() || loading) return;
+    const request = ++generation;
+    clearHistory();
+    loading = true;
+    el('ahRefresh').disabled = true;
+    historyFields.forEach(field=>field.disabled = true);
+    message.textContent = 'Loading questions…';
+    const token = sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY);
+    try {
+      let cursor = 0;
+      const entries = [];
+      do {
+        const result = await historyRequest('getAssistantHistory',{
+          adminName:user(),authToken:token,cursor
+        });
+        if (request !== generation) return;
+        if (!historyVisible() || sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY) !== token) return hideHistory();
+        if (result?.status !== 'success' || !Array.isArray(result.entries)) {
+          throw Error(result?.message || 'History unavailable. Check the Apps Script deployment.');
+        }
+        entries.push(...result.entries);
+        cursor = result.next;
+        message.textContent = 'Loaded '+entries.length+' questions…';
+      } while (cursor);
+      historyRows = entries;
+      const current = todayIST();
+      const years = new Set([current.slice(0,4),...entries.map(row=>row[0].slice(0,4))]);
+      const names = new Set([...DEFAULT_OPERATORS.map(item=>item.name),...entries.map(row=>row[1])]);
+      const previous = nameFilter.value;
+      const year = el('ahYear').value || current.slice(0,4);
+      nameFilter.options.length = 1;
+      for (const name of [...names].sort()) nameFilter.add(new Option(name,name));
+      nameFilter.value = names.has(previous) ? previous : '';
+      el('ahYear').replaceChildren();
+      for (const value of [...years].sort().reverse()) el('ahYear').add(new Option(value,value));
+      el('ahYear').value = years.has(year) ? year : current.slice(0,4);
+      loading = false;
+      applyFilters();
+    } catch (error) {
+      if (generation === request) message.textContent = error.message;
+    } finally {
+      if (generation === request) {
+        loading = false;
+        el('ahRefresh').disabled = false;
+        historyFields.forEach(field=>field.disabled = false);
+      }
+    }
+  }
+  monthNames.forEach((name,index)=>el('ahMonth').add(new Option(name[0].toUpperCase()+name.slice(1),String(index+1).padStart(2,'0'))));
+  el('ahOpen').onclick = () => {
+    if (!isAshokAdminSession_()) return showCustomAlert('Admin login required.');
+    showPage('pageAIHistory');
+    el('ahMonth').value = todayIST().slice(5,7);
+    modeFilter.value = 'all';
+    loadHistory();
+  };
+  el('ahRefresh').onclick = loadHistory;
+  el('ahMore').onclick = showMore;
+  el('ahFilters').onchange = applyFilters;
+
+  pdfButton.onclick = async () => {
+    if (!historyVisible() || !filtered.length) return;
+    const rows = filtered;
+    const summary = [...el('ahCounts').children].map(item=>item.textContent).join('     ');
+    const period = historyFields.filter(field=>!field.parentElement.hidden)
+      .map(field=>field.selectedOptions?.[0]?.textContent || field.value).filter(Boolean).join('  /  ');
+    pdfButton.disabled = true;
+    pdfButton.textContent = 'Preparing PDF…';
+    try {
+      await loadSubmittedDutyPdfLibraries_();
+      await document.fonts.ready;
+      if (!historyVisible() || rows !== filtered) return;
+      // Browser text shaping preserves Bengali and Devanagari conjuncts.
+      const doc = new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+      const canvas = document.createElement('canvas');
+      canvas.width = 1240;
+      canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+      let page = 0;
+      let y;
+      function flush() {
+        doc.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+      }
+      function nextPage() {
+        if (page) { flush(); doc.addPage(); }
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0,0,1240,1754);
+        ctx.fillStyle = '#123545';
+        ctx.font = 'bold 36px system-ui';
+        ctx.fillText('Relay 3  /  AI Assistant History',62,78);
+        ctx.font = 'bold 23px system-ui';
+        ctx.fillText('Page '+(++page),1040,76);
+        ctx.fillText(period+'  ·  '+rows.length+' questions',62,124,1110);
+        y = 184;
+      }
+      function writeLines(text,bold,color) {
+        function line(value) {
+          if (y > 1680) nextPage();
+          ctx.font = (bold ? 'bold ' : '')+'26px system-ui';
+          ctx.fillStyle = color;
+          ctx.fillText(value,62,y,1110);
+          y += 41;
+        }
+        ctx.font = (bold ? 'bold ' : '')+'26px system-ui';
+        for (const paragraph of text.split('\n')) {
+          let buffer = '';
+          for (const word of paragraph.split(/\s+/)) {
+            const next = buffer ? buffer+' '+word : word;
+            if (buffer && ctx.measureText(next).width > 1110) { line(buffer); buffer = word; }
+            else buffer = next;
+          }
+          line(buffer);
+        }
+      }
+      nextPage();
+      writeLines(summary,true,'#086459');
+      for (const [time,name,question,answer,status] of rows) {
+        if (y > 1500) nextPage();
+        y += 24;
+        writeLines(name+'   /   '+stamp(time)+'   /   '+status,true,'#086459');
+        writeLines(question,true,'#102c43');
+        writeLines(answer || 'No response recorded yet.',false,'#233d49');
+      }
+      flush();
+      doc.save('AI-Assistant-History-'+todayIST()+'.pdf');
+    } catch (error) {
+      showCustomAlert('PDF could not be created. Check your connection and try again.');
+    } finally {
+      pdfButton.disabled = !filtered.length;
+      pdfButton.textContent = 'Download PDF';
+    }
+  };
+
   async function ask(text) {
     if (!text || !dialog.open || el('bootForm').querySelector('button').disabled) return;
     guard();
     if (!dialog.open) return;
     const id = session;
+    const {lang,q,ambiguous} = parseQuestion(text);
+    const finishHistory = startHistory(owner,text);
+    let outcome = 'Unavailable';
     busy(true);
     bubble(text,true);
-    const pending = bubble('Checking…');
+    const pending = bubble({hindi:'जाँच हो रही है…',bengali:'দেখছি…',en:'Checking…',hi:'Dekh raha hoon…',bn:'Dekhchhi…',od:'Dekhuchi…'}[lang]);
     try {
-      const reply = await answer(text,owner);
+      const reply = ambiguous ? 'ambiguous' : await answer(q,owner);
       guard();
-      if (session === id && dialog.open) pending.textContent = reply;
+      pending.textContent = romanReply(reply,lang);
+      outcome = historyOutcome(reply);
     } catch (error) {
-      pending.textContent = error.message === unavailable || /^(Duty checking|The duty portal|Operator access)/.test(error.message) ? error.message : unavailable;
+      pending.textContent = romanReply(error.message === unavailable || /^(Duty checking|The duty portal|Operator access)/.test(error.message) ? error.message : unavailable,lang);
     } finally {
+      finishHistory(outcome,pending.textContent);
       if (session === id) { busy(false); log.scrollTop = log.scrollHeight; }
     }
   }
