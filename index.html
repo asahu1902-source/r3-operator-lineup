@@ -1185,6 +1185,16 @@
   }
 }
 
+</style><style>
+#adminAppLeaveRows .leave-ring {
+  display:inline-block;box-sizing:border-box;width:15px;height:15px;
+  border:2px solid #ffffff80;border-top-color:#fff;border-radius:50%;
+  vertical-align:middle;margin-right:7px;animation:leaveActionSpin .75s linear infinite;
+}
+@keyframes leaveActionSpin {to {transform:rotate(360deg)}}
+#adminAppLeaveRows button:disabled {cursor:wait;opacity:.65}
+#adminAppLeaveRows button[aria-busy=true] {opacity:1}
+#adminAppLeaveRows .leave-complete {color:#14532d!important;font-size:15px;line-height:1.4}
 </style></head>
 <body><div id="positionWait" hidden><span role="progressbar" aria-label="Estimated loading progress" aria-valuemin="0" aria-valuemax="100"></span><p role="status"></p></div>
 
@@ -5492,24 +5502,168 @@
       return pending.concat(reviewed);
     }
 
-    function loadAdminAppLeaves_() {
-      requestAdminDutyRegister_('getAdminAppLeaves',{},function(res) {
-        const container = document.getElementById('adminAppLeaveRows');
-        if (!res || res.status !== 'success') {
-          container.textContent = res?.message || 'Could not load leave applications.';
-          return;
-        }
-        window.adminAppLeaves_ = adminLeaveOrder_(res.leaves || []);
-        window.adminAppLeaveNoticeMode_ = res.noticeMode || 'OFF';
-        renderAdminAppLeaves_();
-        container.scrollTop = 0;
+    let appLeaveLoadId = 0;
+    const leaveOperations = new Map();
+
+    function leaveRequest_(action, params = {}) {
+      return new Promise(resolve => {
+        if (!isAshokAdminSession_()) return resolve({status:'error', message:'Please sign in as admin again.'});
+        const timer = setTimeout(() => resolve({
+          status:'error', message:'Could not confirm the result. Refresh App Leave before retrying.'
+        }),45000);
+        requestAdminDutyRegister_(action,params,response => {
+          clearTimeout(timer);
+          resolve(response);
+        });
       });
     }
 
-    function renderAdminAppLeaves_(){const rows=window.adminAppLeaves_||[],body=document.getElementById('adminAppLeaveRows'),state=document.getElementById('appLeaveNoticeState'),onBtn=document.getElementById('appLeaveNoticeOn'),offBtn=document.getElementById('appLeaveNoticeOff'),rem=document.getElementById('appLeaveReminder');if(!body)return;const mode=window.adminAppLeaveNoticeMode_||'OFF';if(state){state.textContent='Current status: '+mode;state.classList.toggle('on',mode==='ON');}if(onBtn)onBtn.disabled=mode==='ON';if(offBtn)offBtn.disabled=mode==='OFF';const pending=rows.filter(x=>String(x.leaveStatus).toLowerCase()==='pending').length,approved=rows.filter(x=>String(x.leaveStatus).toLowerCase()==='approved'&&String(x.registerStatus).toLowerCase()!=='submitted').length;rem.innerHTML='<div class="app-leave-reminder-item">⚠ '+pending+' request(s) waiting for approval/rejection.</div><div class="app-leave-reminder-item '+(approved?'':'done')+'">'+(approved?'⚠ '+approved+' approved leave(s) need Leave Register entry.':'✓ All approved leaves have been submitted.')+'</div>';if(!rows.length){body.textContent='No leave applications found.';return;}body.innerHTML='<table class="app-leave-table"><thead><tr><th>Operator</th><th>Leave details</th><th>Reason / submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>{const st=String(x.leaveStatus||'Pending'),pending=st.toLowerCase()==='pending',need=st.toLowerCase()==='approved'&&String(x.registerStatus).toLowerCase()!=='submitted';return '<tr><td><b>'+escapeHtml(x.name)+'</b></td><td>'+escapeHtml(x.type)+'<br>'+escapeHtml(x.fromDate)+' – '+escapeHtml(x.toDate)+'<br>'+escapeHtml(x.days)+' day(s)</td><td>'+escapeHtml(x.reason)+'<br>'+escapeHtml(x.timestamp)+'</td><td><span class="app-leave-status '+st.toLowerCase()+'">'+escapeHtml(st.toUpperCase())+(String(x.registerStatus).toLowerCase()==='submitted'?' · REGISTERED':'')+'</span></td><td><div class="app-leave-actions">'+(pending?'<button class="app-leave-btn" onclick="reviewAppLeave_('+x.rowIndex+',\'Approved\')">Approve</button><button class="app-leave-btn secondary" onclick="reviewAppLeave_('+x.rowIndex+',\'Rejected\')">Reject</button>':'')+(need?'<button class="app-leave-btn" onclick="submitAppLeaveToRegister_('+x.rowIndex+')">Submit Leave Register</button><button class="app-leave-btn secondary" onclick="markAppLeaveSubmitted_('+x.rowIndex+')">OK</button>':'')+'</div></td></tr>';}).join('')+'</tbody></table>';}
-    function reviewAppLeave_(rowIndex,status){requestAdminDutyRegister_('setAdminLeaveStatus',{rowIndex:rowIndex,status:status},function(r){showCustomAlert(r.message||'Leave status updated.');if(r.status==='success')loadAdminAppLeaves_();});}
-    function markAppLeaveSubmitted_(rowIndex){requestAdminDutyRegister_('markAppLeaveRegisterSubmitted',{rowIndex:rowIndex},function(r){showCustomAlert(r.message||'Leave status updated.');if(r.status==='success')loadAdminAppLeaves_();});}
-    function submitAppLeaveToRegister_(rowIndex){requestAdminDutyRegister_('submitApprovedLeaveToRegister',{rowIndex:rowIndex},function(r){showCustomAlert(r.message||'Leave Register update finished.');if(r.status==='success')loadAdminAppLeaves_();});}
+    function needsLeaveEntry_(item) {
+      return item.leaveStatus.toLowerCase() === 'approved' &&
+        String(item.registerStatus || '').trim().toLowerCase() !== 'submitted';
+    }
+
+    function leaveDateKey_(value) {
+      const text = String(value || '').trim();
+      const parts = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+      const iso = parts ? [parts[3],parts[2].padStart(2,'0'),parts[1].padStart(2,'0')].join('-') : text;
+      if (!/^\d{4}-\d\d-\d\d$/.test(iso)) return NaN;
+      const time = Date.parse(iso);
+      return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === iso ? time : NaN;
+    }
+
+    // A manual register entry covers a request only when every day is present.
+    function reconcileLeaveEntries_(items, register) {
+      if (register?.status !== 'success' || !Array.isArray(register.rows)) return;
+      const byName = new Map();
+      for (const row of register.rows) {
+        const date = leaveDateKey_(row.isoDate);
+        for (const raw of row.leaves || []) {
+          const name = String(raw).trim().toLowerCase();
+          if (!name || name === '-') continue;
+          if (!byName.has(name)) byName.set(name,new Set());
+          byName.get(name).add(date);
+        }
+      }
+      for (const item of items.filter(needsLeaveEntry_)) {
+        const dates = byName.get(item.name.trim().toLowerCase());
+        const start = leaveDateKey_(item.fromDate);
+        const end = leaveDateKey_(item.toDate);
+        if (!dates || !Number.isFinite(start) || !Number.isFinite(end) || end < start) continue;
+        let date = start;
+        while (date <= end && dates.has(date)) date += 86400000;
+        if (date > end) item.registerStatus = 'Submitted';
+      }
+    }
+
+    async function loadAdminAppLeaves_() {
+      if (leaveOperations.size) return;
+      const id = ++appLeaveLoadId;
+      const container = document.getElementById('adminAppLeaveRows');
+      container.textContent = 'Loading leave applications…';
+      const [res,register] = await Promise.all([
+        leaveRequest_('getAdminAppLeaves'), leaveRequest_('getAdminLeaveRegister')
+      ]);
+      if (id !== appLeaveLoadId || !isAshokAdminSession_()) return;
+      if (res?.status !== 'success') {
+        container.textContent = res?.message || 'Could not load leave applications.';
+        return;
+      }
+      const rows = adminLeaveOrder_(res.leaves || []);
+      reconcileLeaveEntries_(rows,register);
+      const priority = item => item.leaveStatus.toLowerCase() === 'pending' ? 0 : needsLeaveEntry_(item) ? 1 : 2;
+      window.adminAppLeaves_ = rows.sort((a,b)=>priority(a)-priority(b));
+      window.adminAppLeaveNoticeMode_ = res.noticeMode || 'OFF';
+      renderAdminAppLeaves_();
+      container.scrollTop = 0;
+    }
+
+    function leaveActions_(item) {
+      const id = Number(item.rowIndex);
+      const busy = leaveOperations.get(id);
+      function button(action,label,secondary = false) {
+        const working = busy === action;
+        const spin = working ? '<span aria-hidden="true" class="leave-ring"></span>' : '';
+        return '<button type="button" class="app-leave-btn'+(secondary?' secondary':'')+
+          '" data-operation="'+action+'" onclick="runLeaveAction_('+id+',\''+action+'\')"'+
+          (busy?' disabled':'')+(working?' aria-busy="true"':'')+'>'+spin+label+'</button>';
+      }
+      if (item.leaveStatus.toLowerCase() === 'pending') {
+        return button('Approved','Approve')+button('Rejected','Reject',true);
+      }
+      if (item.leaveStatus.toLowerCase() !== 'approved') return '';
+      if (!needsLeaveEntry_(item)) return '<strong class="leave-complete">✓ Already submitted</strong>';
+      return button('submit','Submit to Leave Register')+button('mark','OK',true);
+    }
+
+    function renderAdminAppLeaves_() {
+      const rows = window.adminAppLeaves_ || [];
+      const body = document.getElementById('adminAppLeaveRows');
+      if (!body) return;
+      const mode = window.adminAppLeaveNoticeMode_ || 'OFF';
+      const state = document.getElementById('appLeaveNoticeState');
+      state.textContent = 'Current status: '+mode;
+      state.classList.toggle('on',mode === 'ON');
+      document.getElementById('appLeaveNoticeOn').disabled = mode === 'ON';
+      document.getElementById('appLeaveNoticeOff').disabled = mode === 'OFF';
+      const refresh = document.querySelector('#pageAdminAppLeave .app-leave-title-row button');
+      refresh.disabled = leaveOperations.size > 0;
+      const pending = rows.filter(item=>item.leaveStatus.toLowerCase()==='pending').length;
+      const approved = rows.filter(needsLeaveEntry_).length;
+      document.getElementById('appLeaveReminder').innerHTML =
+        '<div class="app-leave-reminder-item">'+pending+' request(s) waiting for approval/rejection.</div>'+
+        '<div class="app-leave-reminder-item '+(approved?'':'done')+'">'+
+        (approved?approved+' approved leave(s) need Leave Register entry.':'✓ All approved leaves have been submitted.')+'</div>';
+      if (!rows.length) { body.textContent = 'No leave applications found.'; return; }
+      body.innerHTML = '<table class="app-leave-table"><thead><tr><th>Operator</th><th>Leave details</th>'+
+        '<th>Reason / submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>'+rows.map(item=>{
+          const status = item.leaveStatus;
+          const registered = status.toLowerCase()==='approved' && !needsLeaveEntry_(item);
+          return '<tr data-leave-row="'+Number(item.rowIndex)+'"><td><b>'+escapeHtml(item.name)+'</b></td><td>'+
+            escapeHtml(item.type)+'<br>'+escapeHtml(item.fromDate)+' – '+escapeHtml(item.toDate)+'<br>'+
+            escapeHtml(item.days)+' day(s)</td><td>'+escapeHtml(item.reason)+'<br>'+escapeHtml(item.timestamp)+
+            '</td><td><span class="app-leave-status '+escapeHtml(status.toLowerCase())+'">'+
+            escapeHtml(status.toUpperCase())+(registered?' · REGISTERED':'')+'</span></td>'+
+            '<td><div class="app-leave-actions">'+leaveActions_(item)+'</div></td></tr>';
+        }).join('')+'</tbody></table>';
+    }
+
+    async function runLeaveAction_(rowIndex,action) {
+      const item = window.adminAppLeaves_?.find(row=>Number(row.rowIndex)===rowIndex);
+      if (!item || leaveOperations.has(rowIndex) || !isAshokAdminSession_()) return;
+      const review = action === 'Approved' || action === 'Rejected';
+      if (review ? item.leaveStatus.toLowerCase() !== 'pending' : !needsLeaveEntry_(item)) return;
+      if (action === 'mark') {
+        const confirmed = await showAdminConfirm_('Mark as submitted?',
+          'Use OK only if '+item.name+' is already in the Leave Register for every requested date. This will only mark the application as submitted.',
+          'Mark submitted',false);
+        if (!confirmed || leaveOperations.has(rowIndex) || !window.adminAppLeaves_.includes(item) || !needsLeaveEntry_(item)) return;
+      }
+      leaveOperations.set(rowIndex,action);
+      renderAdminAppLeaves_();
+      try {
+        const endpoint = review ? 'setAdminLeaveStatus' :
+          action === 'submit' ? 'submitApprovedLeaveToRegister' : 'markAppLeaveRegisterSubmitted';
+        const [result,register] = await Promise.all([
+          leaveRequest_(endpoint,review ? {rowIndex,status:action} : {rowIndex}),
+          action === 'Approved' ? leaveRequest_('getAdminLeaveRegister') : null
+        ]);
+        if (!isAshokAdminSession_()) return;
+        if (result?.status !== 'success' && !(action==='submit' && /already submitted/i.test(result?.message))) {
+          showCustomAlert(result?.message || 'Could not update leave. Please refresh and check.');
+          return;
+        }
+        // Keep this card at the same position until the next refresh.
+        if (review) item.leaveStatus = action;
+        else item.registerStatus = 'Submitted';
+        if (action === 'Approved') reconcileLeaveEntries_([item],register);
+      } catch (error) {
+        showCustomAlert('Unable to verify leave status. Please refresh and check.');
+      } finally {
+        leaveOperations.delete(rowIndex);
+        if (isAshokAdminSession_()) renderAdminAppLeaves_();
+      }
+    }
     function setAppLeaveNotice_(mode){if(!['ON','OFF'].includes(mode))return;const onBtn=document.getElementById('appLeaveNoticeOn'),offBtn=document.getElementById('appLeaveNoticeOff');if(onBtn)onBtn.disabled=true;if(offBtn)offBtn.disabled=true;requestAdminDutyRegister_('setOperatorLeaveNotice',{mode:mode},function(r){if(r.status==='success'){window.adminAppLeaveNoticeMode_=r.mode;renderAdminAppLeaves_();}else{renderAdminAppLeaves_();showCustomAlert(r.message||'Could not update notification setting.');}});}
     window.adminOffDayChanges_ = [];
     window.adminOffDaySelectedRow_ = 0;
