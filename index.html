@@ -5422,7 +5422,40 @@
     function checkAdminNewLeaveNotice_(){requestAdminDutyRegister_('getAdminAppLeaves',{},function(r){if(!r||r.status!=='success')return;const p=(r.leaves||[]).filter(x=>String(x.leaveStatus).toLowerCase()==='pending');if(!p.length)return;const key='r3_admin_leave_seen_'+p.map(x=>x.rowIndex).join('_');if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');showCustomAlert('New leave application(s):\n'+p.map(x=>x.name+' · '+x.type+' · '+x.fromDate+' to '+x.toDate+' ('+x.days+' days) · '+x.reason).join('\n'));});}
     function checkOperatorLeaveNotice_(){const cb='operatorLeaveNoticeCb_'+Date.now();window[cb]=function(r){delete window[cb];if(!r||!r.enabled||!r.leaves||!r.leaves.length)return;const seen=JSON.parse(localStorage.getItem('r3_operator_leave_notice_seen')||'[]');const fresh=r.leaves.filter(x=>!seen.includes([x.name,x.fromDate,x.toDate].join('|')));if(!fresh.length)return;const msg='Approved leave notice:\n'+fresh.map(x=>x.name+' · '+x.type+' · '+x.fromDate+' to '+x.toDate+' ('+x.days+' days)').join('\n');showCustomAlert(msg);const oldClose=window.closeCustomAlert;window.closeCustomAlert=function(){oldClose();localStorage.setItem('r3_operator_leave_notice_seen',JSON.stringify(seen.concat(fresh.map(x=>[x.name,x.fromDate,x.toDate].join('|')))));window.closeCustomAlert=oldClose;};};const sc=document.createElement('script');sc.src=SCRIPT_URL+'?action=getOperatorLeaveNotice&callback='+cb+'&t='+Date.now();sc.onerror=()=>{delete window[cb];sc.remove()};document.head.appendChild(sc);}
     async function downloadAppLeavePdf_(){const b=document.getElementById('appLeavePdfBtn');if(b){b.disabled=true;b.textContent='Preparing PDF…';}try{await loadSubmittedDutyPdfLibraries_();const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(15,35,54);doc.text('App Leave Applications',8,11);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(75,91,107);doc.text('Generated '+new Date().toLocaleString('en-IN'),8,16);const rows=(window.adminAppLeaves_||[]).map(x=>[x.name,x.type,x.fromDate+' – '+x.toDate,String(x.days),x.reason,x.leaveStatus,x.registerStatus||'Not added',x.timestamp]);doc.autoTable({head:[['Operator','Type','Leave dates','Days','Reason','Status','Leave Register','Submitted at']],body:rows.length?rows:[['No leave applications','','','','','','','']],startY:20,margin:{left:8,right:8,bottom:8},theme:'grid',styles:{font:'helvetica',fontStyle:'bold',fontSize:7,cellPadding:2,overflow:'linebreak',valign:'middle'},headStyles:{fillColor:[17,41,64],textColor:[255,230,77],fontStyle:'bold'},alternateRowStyles:{fillColor:[241,246,250]},columnStyles:{0:{cellWidth:25},1:{cellWidth:17},2:{cellWidth:42},3:{cellWidth:12},4:{cellWidth:55},5:{cellWidth:22},6:{cellWidth:30},7:{cellWidth:35}}});doc.save('App-Leave-Applications.pdf');}catch(e){showCustomAlert('PDF could not be created. Please check the connection and try again.');}finally{if(b){b.disabled=false;b.innerHTML='📄 Download PDF';}}}
-    function loadAdminAppLeaves_(){requestAdminDutyRegister_('getAdminAppLeaves',{},function(res){if(!res||res.status!=='success'){document.getElementById('adminAppLeaveRows').textContent=(res&&res.message)||'Could not load leave applications.';return;}window.adminAppLeaves_=res.leaves||[];window.adminAppLeaveNoticeMode_=res.noticeMode||'OFF';renderAdminAppLeaves_();});}
+    function adminLeaveOrder_(applications) {
+      // App_Leave stores submission times in Indian day/month/year order.
+      function submittedAt(value) {
+        const parts = String(value || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?$/i);
+        if (!parts) return 0;
+        const [,day,month,year,hour=0,minute=0,second=0,period] = parts;
+        const hours = period ? hour % 12 + (period.toLowerCase() === 'pm' ? 12 : 0) : +hour;
+        return Date.UTC(+year,month-1,+day,hours,+minute,+second);
+      }
+      const pending = [];
+      const reviewed = [];
+      for (const application of applications) {
+        const leaveStatus = String(application.leaveStatus || '').trim() || 'Pending';
+        const group = leaveStatus.toLowerCase() === 'pending' ? pending : reviewed;
+        group.push({...application,leaveStatus});
+      }
+      pending.sort((a,b) => submittedAt(b.timestamp) - submittedAt(a.timestamp) || b.rowIndex - a.rowIndex);
+      return pending.concat(reviewed);
+    }
+
+    function loadAdminAppLeaves_() {
+      requestAdminDutyRegister_('getAdminAppLeaves',{},function(res) {
+        const container = document.getElementById('adminAppLeaveRows');
+        if (!res || res.status !== 'success') {
+          container.textContent = res?.message || 'Could not load leave applications.';
+          return;
+        }
+        window.adminAppLeaves_ = adminLeaveOrder_(res.leaves || []);
+        window.adminAppLeaveNoticeMode_ = res.noticeMode || 'OFF';
+        renderAdminAppLeaves_();
+        container.scrollTop = 0;
+      });
+    }
+
     function renderAdminAppLeaves_(){const rows=window.adminAppLeaves_||[],body=document.getElementById('adminAppLeaveRows'),state=document.getElementById('appLeaveNoticeState'),onBtn=document.getElementById('appLeaveNoticeOn'),offBtn=document.getElementById('appLeaveNoticeOff'),rem=document.getElementById('appLeaveReminder');if(!body)return;const mode=window.adminAppLeaveNoticeMode_||'OFF';if(state){state.textContent='Current status: '+mode;state.classList.toggle('on',mode==='ON');}if(onBtn)onBtn.disabled=mode==='ON';if(offBtn)offBtn.disabled=mode==='OFF';const pending=rows.filter(x=>String(x.leaveStatus).toLowerCase()==='pending').length,approved=rows.filter(x=>String(x.leaveStatus).toLowerCase()==='approved'&&String(x.registerStatus).toLowerCase()!=='submitted').length;rem.innerHTML='<div class="app-leave-reminder-item">⚠ '+pending+' request(s) waiting for approval/rejection.</div><div class="app-leave-reminder-item '+(approved?'':'done')+'">'+(approved?'⚠ '+approved+' approved leave(s) need Leave Register entry.':'✓ All approved leaves have been submitted.')+'</div>';if(!rows.length){body.textContent='No leave applications found.';return;}body.innerHTML='<table class="app-leave-table"><thead><tr><th>Operator</th><th>Leave details</th><th>Reason / submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>{const st=String(x.leaveStatus||'Pending'),pending=st.toLowerCase()==='pending',need=st.toLowerCase()==='approved'&&String(x.registerStatus).toLowerCase()!=='submitted';return '<tr><td><b>'+escapeHtml(x.name)+'</b></td><td>'+escapeHtml(x.type)+'<br>'+escapeHtml(x.fromDate)+' – '+escapeHtml(x.toDate)+'<br>'+escapeHtml(x.days)+' day(s)</td><td>'+escapeHtml(x.reason)+'<br>'+escapeHtml(x.timestamp)+'</td><td><span class="app-leave-status '+st.toLowerCase()+'">'+escapeHtml(st.toUpperCase())+(String(x.registerStatus).toLowerCase()==='submitted'?' · REGISTERED':'')+'</span></td><td><div class="app-leave-actions">'+(pending?'<button class="app-leave-btn" onclick="reviewAppLeave_('+x.rowIndex+',\'Approved\')">Approve</button><button class="app-leave-btn secondary" onclick="reviewAppLeave_('+x.rowIndex+',\'Rejected\')">Reject</button>':'')+(need?'<button class="app-leave-btn" onclick="submitAppLeaveToRegister_('+x.rowIndex+')">Submit Leave Register</button><button class="app-leave-btn secondary" onclick="markAppLeaveSubmitted_('+x.rowIndex+')">OK</button>':'')+'</div></td></tr>';}).join('')+'</tbody></table>';}
     function reviewAppLeave_(rowIndex,status){requestAdminDutyRegister_('setAdminLeaveStatus',{rowIndex:rowIndex,status:status},function(r){showCustomAlert(r.message||'Leave status updated.');if(r.status==='success')loadAdminAppLeaves_();});}
     function markAppLeaveSubmitted_(rowIndex){requestAdminDutyRegister_('markAppLeaveRegisterSubmitted',{rowIndex:rowIndex},function(r){showCustomAlert(r.message||'Leave status updated.');if(r.status==='success')loadAdminAppLeaves_();});}
