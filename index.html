@@ -10150,6 +10150,12 @@ table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-colum
   #roster tr {grid-template-columns:1fr 1fr}
   #roster td:nth-child(3),#roster td:last-child {grid-column:1/-1}
 }
+
+.badge.waiting {color:#144c94;background:#deedff}
+.badge.regular,#reason .next-turn {color:#00623e;background:#d8f6e6}
+.badge.amber,.stats .ot-pending :is(b,small) {color:#923b06}
+.badge.amber,.stats .ot-pending {background:#ffead1}
+#reason .next-turn {display:inline-block;border-radius:8px;padding:5px 9px;font-weight:700}
 </style>
 <header><div class="wrap"><button id="back">◀ Admin Portal</button><div class="brand">Relay 3</div><button id="refresh">↻ Refresh</button></div></header>
 <main class="wrap">
@@ -10294,7 +10300,7 @@ function draw(){
   for(const event of events.filter(e=>e.type==='Lapsed'))notes.push('<div>'+display(event.name)+' · Lapsed ('+event.why+')</div>');
   if(pending.length)notes.push('<div>Pending turns · '+pending.map(display).join(', ')+'</div>');
   const next=sequence(cursor).find(n=>!pending.includes(n));
-  if(next)notes.push('<div>Next regular turn · <b>'+display(next)+'</b></div>');
+  if(next)notes.push('<div class="next-turn">Next regular turn · <b>'+display(next)+'</b></div>');
   el('reason').innerHTML=notes.join('');
   el('save').disabled= !needed || selected.length!==needed || !el('date').checkValidity();
   const off=team.filter(n=>status(n)==='Weekly off').map(display);
@@ -10302,7 +10308,7 @@ function draw(){
   const list=queue.map((name,index)=>{
     const event=events.find(e=>e.name===name);
     const chosen=selected.includes(name);
-    const result=chosen?badge('Selected','green'):pending.includes(name)?badge('Pending','amber'):event?badge('Lapsed','red'):'Waiting';
+    const result=chosen?badge('Selected','green'):pending.includes(name)?badge('Pending','amber'):event?badge('Lapsed','red'):badge('Waiting','waiting');
     const input='<select '+(state.source.availability[name]!=='Available'?'disabled ':'')+'aria-label="'+display(name)+' availability" data-name="'+name+'">'+states.map(v=>'<option'+(status(name)===v?' selected':'')+'>'+v+'</option>').join('')+'</select>';
     return [index+1,'<b>'+display(name)+'</b>',input,result];
   });
@@ -10507,12 +10513,12 @@ function panel(title,content){
     return panel('OT priority',table(headers,queue.map((n,i)=>{
       const cells=[i+1,display(n)];
       if(admin)cells.push(weekdays[state.source.off[team.indexOf(n)]]);
-      cells.push(state.pending.includes(n)?badge('Pending','amber'):badge(n===first?'Next regular':'Waiting'));
+      cells.push(state.pending.includes(n)?badge('Pending','amber'):n===first?badge('Next regular','regular'):badge('Waiting','waiting'));
       return cells;
     }),queue.map(n=>n===state.name)));
   }
   function stats(values){
-    return '<div class="stats">'+values.map(([label,n])=>'<div class="card pad"><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>';
+    return '<div class="stats">'+values.map(([label,n])=>'<div class="card pad'+(label==='Pending now'?' ot-pending':'')+'"><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>';
   }
   function outcome(item){
     return badge(esc(item.type),item.type==='Pending'?'amber':item.type==='Lapsed'?'red':'green')+' '+esc(item.why);
