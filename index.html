@@ -1453,6 +1453,8 @@
             <p>Due counts, last operated dates, days & shifts</p>
           </div>
         </div>
+<div id="otSougataMenu" class="menu-item-btn" role="button" tabindex="0" style="display:none!important" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div class="menu-item-icon">⏱</div><div class="menu-item-info"><h4>OT Management</h4><p>Manage OT entries, rotation and reports</p></div></div>
+<div id="otMyMenu" class="menu-item-btn" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div class="menu-item-icon">⏱</div><div class="menu-item-info"><h4>My OT Status</h4><p>Priority, pending turns and overtime history</p></div></div>
 <div id="btnMonthlyReport" class="menu-item-btn" onclick="openMenuAction('monthlyReport')">
           <div class="menu-item-icon">📊</div>
           <div class="menu-item-info">
@@ -1954,7 +1956,8 @@
         <button class="admin-menu-item" onclick="selectAdminModule(this,29,'Sougata Letter Pad Access','🔑')"><span class="admin-menu-num">24</span><span class="admin-menu-icon">🔑</span><span class="admin-menu-text"><span class="admin-menu-title">Sougata Letter Pad Access</span><span class="admin-menu-desc">Set Sougata password and control Letter Pad access</span></span><span class="admin-menu-arrow">›</span></button>
         <button class="admin-menu-item" type="button" onclick="openProductionDashboard_()"><span class="admin-menu-num">25</span><span class="admin-menu-icon">🏭</span><span class="admin-menu-text"><span class="admin-menu-title">Production Dashboard</span><span class="admin-menu-desc">Hourly production, ME% and ROP dashboard</span></span><span class="admin-menu-arrow">↗</span></button>
         <button class="admin-menu-item" type="button" onclick="openAdminMonthlyReport_()"><span class="admin-menu-num">26</span><span class="admin-menu-icon">📊</span><span class="admin-menu-text"><span class="admin-menu-title">Admin Monthly Report</span><span class="admin-menu-desc">Generate monthly reports for any operator</span></span><span class="admin-menu-arrow">›</span></button>
-        <button type="button" class="admin-menu-item" id="ahOpen"><span class="admin-menu-num">27</span><span class="admin-menu-icon">💬</span><span class="admin-menu-text"><span class="admin-menu-title">AI Assistant History</span><span class="admin-menu-desc">Questions, answers and operator counts</span></span><span class="admin-menu-arrow">›</span></button>
+        <button type="button" class="admin-menu-item" id="otAdminMenu"><span class="admin-menu-num">27</span><span class="admin-menu-icon">⏱</span><span class="admin-menu-text"><span class="admin-menu-title">OT Management</span><span class="admin-menu-desc">Shift handover, rotation and overtime reports</span></span><span class="admin-menu-arrow">›</span></button>
+<button type="button" class="admin-menu-item" id="ahOpen"><span class="admin-menu-num">27</span><span class="admin-menu-icon">💬</span><span class="admin-menu-text"><span class="admin-menu-title">AI Assistant History</span><span class="admin-menu-desc">Questions, answers and operator counts</span></span><span class="admin-menu-arrow">›</span></button>
       </div>
     </div>
 
@@ -2038,7 +2041,8 @@
       </section>
     </div>
 
-    <div id="pageAIHistory" class="screen-page relay-admin-screen">
+    <div id="pageRelayOT" class="screen-page"></div>
+<div id="pageAIHistory" class="screen-page relay-admin-screen">
       <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><span class="admin-portal-badge">ADMIN</span></div>
       <section class="ahPanel">
         <div class="ahHeading">
@@ -3031,7 +3035,7 @@
       const savedIsAshok = saved && saved.toLowerCase() === maintenanceState.allowedUser.toLowerCase();
       if (saved && saved.toLowerCase() === 'sougata') {
         localStorage.removeItem(STORAGE_KEY);
-        sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);
+        sessionStorage.removeItem('r3_sougata_ot_session');sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);
         const ops = localStorage.getItem(CACHED_OPS_KEY) ? JSON.parse(localStorage.getItem(CACHED_OPS_KEY)) : DEFAULT_OPERATORS;
         populateOperatorDropdown(ops);
         document.getElementById('loginSelect').value = 'Sougata';
@@ -4470,7 +4474,7 @@
     function forceOperatorToAppLockLogin_(name, message) {
       if (isAshokAdminSession_()) return;
       const operatorName = String(name || localStorage.getItem(STORAGE_KEY) || '').trim();
-      sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);
+      sessionStorage.removeItem('r3_sougata_ot_session');sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);
       stopSougataLetterAccessPolling_();
       const letterButton=document.getElementById('btnSougataLetterPad'); if(letterButton)letterButton.style.display='none';
       window.operatorAppLockActive_ = true;
@@ -6730,7 +6734,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
 
     let sougataAccessPollTimer_=null,sougataAccessPollBusy_=false,sougataLoginPromptSeq_=0;
-    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
+    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
     function letterPadDraftRole_(){if(isAshokAdminSession_())return'admin';if(isSougataLetterSession_())return'sougata';return''}
     function letterPadDraftLocalKey_(role){return'r3_letter_pad_body_draft_v1_'+role}
     function sanitizeLetterPadDraftHtml_(html){const box=document.createElement('template');box.innerHTML=String(html||'');box.content.querySelectorAll('script,iframe,object,embed,form,input,button,link,meta').forEach(n=>n.remove());box.content.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)}));return box.innerHTML}
@@ -6744,7 +6748,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     function isSougataLetterSession_(){return String(localStorage.getItem(STORAGE_KEY)||'').trim().toLowerCase()==='sougata'&&!!sessionStorage.getItem(SOUGATA_LETTER_TOKEN_KEY)}
     function refreshSougataLoginPasswordPrompt_(){const wrap=document.getElementById('sougataLoginPasswordWrap'),input=document.getElementById('sougataLoginPassword'),name=String((document.getElementById('loginSelect')||{}).value||'').trim();const seq=++sougataLoginPromptSeq_;if(wrap)wrap.style.display='none';if(input)input.value='';if(name.toLowerCase()!=='sougata')return;requestSougataLetterMode_(res=>{if(seq!==sougataLoginPromptSeq_)return;if(res&&res.status==='success'&&res.enabled&&wrap)wrap.style.display='block'})}
     function refreshSougataLetterMenu_(){const button=document.getElementById('btnSougataLetterPad'),user=String(localStorage.getItem(STORAGE_KEY)||'').trim().toLowerCase();if(!button)return;if(user!=='sougata'||!sessionStorage.getItem(SOUGATA_LETTER_TOKEN_KEY)){button.style.display='none';return}postSougataLetterRequest_('checkSougataLetterAccess',{token:sessionStorage.getItem(SOUGATA_LETTER_TOKEN_KEY)},res=>{if(res&&res.status==='app_locked'){revokeSougataLetterAccess_('Operator access is locked by Admin.');return}if(!res||res.status!=='success')return;const ok=!!(res.enabled&&res.authenticated&&user==='sougata');button.style.display=ok?'flex':'none';if(!ok&&document.getElementById('pageAdminLetterPad').classList.contains('active'))revokeSougataLetterAccess_('Sougata Letter Pad access is OFF.');})}
-    function revokeSougataLetterAccess_(message){sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);const button=document.getElementById('btnSougataLetterPad');if(button)button.style.display='none';stopSougataLetterAccessPolling_();if(document.getElementById('pageAdminLetterPad').classList.contains('active')){showPage('pageDashboard');if(message)showCustomAlert(message)}}
+    function revokeSougataLetterAccess_(message){sessionStorage.removeItem('r3_sougata_ot_session');sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);const button=document.getElementById('btnSougataLetterPad');if(button)button.style.display='none';stopSougataLetterAccessPolling_();if(document.getElementById('pageAdminLetterPad').classList.contains('active')){showPage('pageDashboard');if(message)showCustomAlert(message)}}
     function startSougataLetterAccessPolling_(){if(String(localStorage.getItem(STORAGE_KEY)||'').trim().toLowerCase()!=='sougata'||!sessionStorage.getItem(SOUGATA_LETTER_TOKEN_KEY))return;stopSougataLetterAccessPolling_();refreshSougataLetterMenu_();sougataAccessPollTimer_=setInterval(()=>{if(sougataAccessPollBusy_)return;sougataAccessPollBusy_=true;postSougataLetterRequest_('checkSougataLetterAccess',{token:sessionStorage.getItem(SOUGATA_LETTER_TOKEN_KEY)},res=>{sougataAccessPollBusy_=false;if(res&&res.status==='app_locked'){revokeSougataLetterAccess_('Operator access is locked by Admin.');return}if(res&&res.status==='success'&&(!res.enabled||!res.authenticated))revokeSougataLetterAccess_('Sougata Letter Pad access is OFF.');else if(res&&res.status==='success'){const button=document.getElementById('btnSougataLetterPad');if(button)button.style.display='flex'}})},2000)}
     function stopSougataLetterAccessPolling_(){if(sougataAccessPollTimer_){clearInterval(sougataAccessPollTimer_);sougataAccessPollTimer_=null}sougataAccessPollBusy_=false}
     function showSougataLetterOpeningLoader_(show){const title=document.getElementById('blurLoaderTitle'),message=document.getElementById('blurLoaderMessage');if(show){showBlurLoader(true,18,88,true);if(title)title.textContent='⏳ OPENING LETTER PAD...';if(message)message.textContent='Please wait while your Letter Pad is opening.'}else{if(title)title.textContent='⏳ SYNCHRONIZING PORTAL...';if(message)message.textContent='Please wait while loading data...';showBlurLoader(false)}}
@@ -6777,7 +6781,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       if (sel.toLowerCase() === maintenanceState.allowedUser.toLowerCase()) { requireAshokPin(); return; }
       if (maintenanceState.enabled) { showCustomAlert(maintenanceState.message || "App is under Maintenance"); showMaintenancePage(); return; }
       setProceedButtonLoading_(true);
-      if (sel.trim().toLowerCase() !== 'sougata') { sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY); completeOperatorLoginAfterAppLock_(sel); return; }
+      if (sel.trim().toLowerCase() !== 'sougata') { sessionStorage.removeItem('r3_sougata_ot_session');sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY); completeOperatorLoginAfterAppLock_(sel); return; }
       requestSougataLetterMode_(res=>{
         if(!res||res.status!=='success'){
           if(res&&res.status==='app_locked'){completeOperatorLoginAfterAppLock_(sel);return}
@@ -6785,13 +6789,14 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
           showCustomAlert((res&&res.message)||'Could not verify Sougata access. Please try again.');
           return;
         }
-        if(!res.enabled){sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);completeOperatorLoginAfterAppLock_(sel);return}
+        if(!res.enabled){sessionStorage.removeItem('r3_sougata_ot_session');sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);completeOperatorLoginAfterAppLock_(sel);return}
         const password=document.getElementById('sougataLoginPassword').value;
         if(!password){setProceedButtonLoading_(false);document.getElementById('sougataLoginPasswordWrap').style.display='block';showCustomAlert('Enter the Sougata password to continue.');return}
         postSougataLetterRequest_('verifySougataLetterPassword',{name:'Sougata',password:password},auth=>{
           document.getElementById('sougataLoginPassword').value='';
           if(!auth||auth.status!=='success'||!auth.authenticated||!auth.token){setProceedButtonLoading_(false);showCustomAlert((auth&&auth.message)||'Sougata password verification failed.');return}
           sessionStorage.setItem(SOUGATA_LETTER_TOKEN_KEY,auth.token);
+          sessionStorage.setItem('r3_sougata_ot_session',auth.token);
           completeOperatorLoginAfterAppLock_(sel);
         });
       });
@@ -6813,7 +6818,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       stopAutoDutyOperatorPolling_();
       stopOperatorAppLockPolling_();
       stopSougataLetterAccessPolling_();
-      sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);
+      sessionStorage.removeItem('r3_sougata_ot_session');sessionStorage.removeItem(SOUGATA_LETTER_TOKEN_KEY);
       sessionStorage.removeItem(PRESENCE_SESSION_ID_KEY);
       sessionStorage.removeItem(PRESENCE_SESSION_USER_KEY);
       window.r3PresenceSession_ = null;
@@ -9990,6 +9995,615 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     ask(text);
   };
 })();
+</script>
+<template id="otLayout"><style>
+*{box-sizing:border-box}
+:host{font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:#112f43;background:#eff5f5;--teal:#007260;--line:#d8e4e5;--muted:#516b79;--navy:#102f45}
+body,h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{font-weight:650;background:#fff;border:1px solid #c8dadc;border-radius:9px;padding:9px 15px}button:hover{filter:brightness(.95)}button:disabled{opacity:.52;cursor:default}input,select{background:white;min-width:0;max-width:100%;border:1px solid #b9cdcf;border-radius:8px;padding:9px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #25bba9;outline-offset:2px}
+.wrap{width:min(1110px,94%);margin:auto}
+header{background:var(--navy);color:white}
+header .wrap,.row,.brand,.nav, .between {display:flex;align-items:center;gap:12px}
+.between,header .wrap{justify-content:space-between}
+header .wrap{min-height:66px}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.mark{display:grid;place-items:center;background:#75efcf;color:#0c3945;font-weight:850;font-size:18px;width:36px;height:36px;border-radius:10px;letter-spacing:-1px}
+.admin{font-size:14px;font-weight:500;border-left:1px solid #466374;padding-left:16px;margin-left:4px;color:#c8dddf}
+.demo{font-size:12px;letter-spacing:.7px;color:#8af0d7;font-weight:750;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.demo:before{content:"";border-radius:100%;width:7px;height:7px;background:#65e8bc}
+header button{background:#1d4055;border-color:#446176;color:white;font-size:13px;padding:7px 12px}
+main{padding:23px 0 48px}
+h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1.1px;line-height:1.2}h2{font-size:19px;letter-spacing:-.45px}h3{font-size:16px}
+.muted,small{color:var(--muted)}small{display:block;font-size:13px}
+.date{font-weight:650;color:#385465;font-size:14px}
+.nav{gap:28px;border-bottom:1px solid #cbdcdc;margin:10px 0 20px;overflow:auto}
+.nav button{flex:none;padding:13px 2px;border:0;background:none;border-bottom:3px solid transparent;border-radius:0;color:#516b79}
+.nav button[aria-selected=true]{color:var(--teal);border-color:var(--teal);font-weight:750}
+.grid{display:grid;grid-template-columns:1fr 1.08fr;gap:18px;margin-bottom:18px}
+.card{background:#fff;border:1px solid #d3e1e3;border-radius:16px;box-shadow:0 3px 8px #0d455006;min-width:0;overflow:hidden}
+.pad{padding:20px 22px}
+.shift{background:linear-gradient(110deg,#102f45,#105568);color:white;position:relative;isolation:isolate}
+.shift:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 20px,#9bf6db16 20px 21px);mask-image:linear-gradient(110deg,transparent 20%,black)}
+.shift h2{color:white}
+.shift select{background:#14394b;color:white;border:1px solid #608390;font-size:13px;padding:6px 8px}
+.route{display:grid;grid-template-columns:1fr 50px 1fr;align-items:center;gap:15px;margin-top:16px}
+.route span,.eyebrow{font-size:11px;font-weight:750;letter-spacing:1.2px;color:#9de9dc;text-transform:uppercase}
+.route b{display:block;font-size:21px;letter-spacing:-.4px;margin:3px 0}
+.route small{color:#d1e6e9}
+.arrow{font-size:29px;color:#80e7d3;text-align:center}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+label{display:grid;gap:5px;font-weight:650;font-size:13px}
+.step{display:flex;align-items:center;justify-content:space-between;border:1px solid #c8d8dc;border-radius:10px;padding:4px;width:145px}
+.step button{width:36px;height:35px;font-size:22px;background:#e8f3f2;color:#006b5d;padding:0;border:0;border-radius:7px}
+.step output{font-weight:750;font-size:20px}
+.total{border-top:1px solid var(--line);padding-top:15px;margin-top:16px}
+.total strong{font-size:25px;color:#096c5b}
+.recommend{display:flex;flex-direction:column;gap:14px}
+.badge{border-radius:30px;font-size:12px;padding:5px 10px;font-weight:700;background:#eaf0f3;color:#476170;display:inline-block;white-space:nowrap}
+.green{background:#def5ec;color:#006450}.amber{background:#fff1d7;color:#875108}.red{background:#ffe9e8;color:#9b3037}
+.person{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:12px;border-radius:12px;margin-bottom:9px}
+.avatar{border-radius:50%;width:40px;height:40px;background:#d7f2ec;color:#076351;font-weight:750;display:grid;place-items:center;flex:none}
+.person:nth-child(even) .avatar{background:#e3ecfa;color:#294f86}
+.person strong{font-size:17px}
+.person .badge{margin-left:auto}
+.primary{color:white;background:var(--teal);border-color:var(--teal);font-weight:700;padding:12px 18px}
+.recommend .primary{width:100%;margin-top:auto}
+#reason{font-size:14px;color:#496374;overflow-wrap:anywhere}#reason b{color:#173d4b}
+#reason .warn{color:#9b3037;font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stats b{font-size:27px;display:block}
+.tableHead{padding:17px 22px;flex-wrap:wrap}
+table{width:100%;border-spacing:0;text-align:left;font-size:14px}
+th{font-size:12px;font-weight:700;letter-spacing:.35px;color:#446371;background:#eaf2f3}
+td,th{padding:11px 22px;border-top:1px solid #deeaec}
+td select{font-size:14px;padding:6px 10px;width:165px}
+td:first-child{color:#56737f;font-variant-numeric:tabular-nums}
+.selected td{background:#f2fcf9}.selected td:first-child{box-shadow:inset 4px 0 #129a80}
+.box{margin-top:15px;padding:15px;background:#eaf5f4;border-radius:10px}
+.empty{padding:22px 10px;color:#476170;text-align:center}
+dialog{width:min(435px,93%);border:none;border-radius:16px;padding:23px;color:inherit}
+dialog::backdrop{background:#102f4599;backdrop-filter:blur(3px)}
+dialog p{white-space:pre-line;margin:14px 0 22px}
+dialog form{display:flex;justify-content:flex-end;gap:9px}
+[hidden]{display:none!important}
+#notice{padding:14px 16px;background:#d6f4e9;color:#0b5648;border-radius:12px;margin:0 0 16px;font-weight:600}
+#notice button{margin-left:8px;font-size:13px}
+.rules li{margin:12px 0}.rules ol{padding-left:22px}
+@media(max-width:810px){.grid{grid-template-columns:1fr}.title{align-items:start;flex-direction:column;gap:4px}.nav{gap:16px}.admin{display:none}.pad,.tableHead{padding:15px}.route{gap:6px;grid-template-columns:1fr 32px 1fr}.route b{font-size:18px}td,th{padding:10px}.stats .pad{padding:12px}}
+@media(max-width:610px){
+:host{font-size:14px}.wrap{width:94%}.brand{font-size:14px;gap:6px}.mark{width:30px;height:30px;font-size:16px}.demo{font-size:10px;gap:4px;letter-spacing:.3px}header .row{gap:8px}header button{padding:6px 8px;font-size:12px}header .wrap{min-height:56px;gap:5px}main{padding-top:18px}.nav{gap:4px;justify-content:space-between;margin-bottom:13px}.nav button{font-size:13px}.controls{gap:8px}.route b{font-size:17px}.route small{font-size:12px}.person{padding:10px;gap:8px}.person strong{font-size:15px}.badge{font-size:11px;padding:5px 8px}.step{width:124px}.stats{gap:6px}.stats .pad{padding:10px}.stats b{font-size:22px}.stats small{font-size:12px}
+table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:13px 14px;border-top:1px solid var(--line);align-items:center}td{border:0;padding:0;overflow-wrap:anywhere}td:before{content:attr(data-label);display:block;font-size:11px;color:var(--muted)}.selected td:first-child{box-shadow:none}.selected{border-left:3px solid #129a80}.selected td{background:transparent}.selected{background:#f2fcf9}td select{max-width:100%;width:100%}.tableHead{gap:6px}.history td:last-child{grid-column:1/-1}
+}
+@media(max-width:370px){.brand .hub{display:none}.nav button{font-size:12px}.route b{font-size:15px}.controls input{width:100%}.person{flex-wrap:wrap}}
+
+:host {display:block;width:100%;min-width:0;background:transparent;font-family:"Segoe UI",system-ui,sans-serif}
+.wrap{width:100%}header{border-radius:12px;padding:0 12px}main{padding-top:16px}
+#filters{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#filters label{flex:1 1 135px;min-width:0}
+#filters input,#filters select{width:100%}
+#progress{padding:12px;font-weight:650;color:#064d47}
+#progress:before{content:"";display:inline-block;width:15px;height:15px;border:2px solid #a3cbc9;border-top-color:#087863;border-radius:100%;vertical-align:middle;margin-right:9px;animation:otspin .7s linear infinite}
+@keyframes otspin{to{transform:rotate(360deg)}}
+#notice.problem,#issue{background:#fff1d7;color:#77420a}
+#issue{padding:10px;margin-bottom:10px;border-radius:10px}
+#other{display:grid;gap:14px}.box button{margin-top:10px}
+#other .stats{margin-bottom:0}select:disabled{opacity:1;background:#eaf0f2}
+#content[inert]{opacity:.64}#modal{max-height:90dvh;overflow:auto}
+@media(max-width:500px){header .wrap{gap:4px;min-height:52px}.brand{font-size:13px}header button{padding:7px}.pad,.tableHead{padding:12px}.wrap{width:100%}.route{gap:4px}.route b{font-size:15px}.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.controls input{width:100%;padding-inline:4px}#shift{max-width:45%}.nav{gap:12px}.person{flex-wrap:wrap}}
+</style>
+<header><div class="wrap"><button id="back">◀ Admin Portal</button><div class="brand">Relay 3</div><button id="refresh">↻ Refresh</button></div></header>
+<main class="wrap">
+<div class="between title"><h1 id="title">OT Management</h1><div class="date" id="dateTitle"></div></div>
+<div id="notice" hidden role="status"></div><div id="progress" hidden role="status">Syncing OT…</div>
+<div id="content" hidden><nav class="nav" aria-label="Overtime sections" id="tabs"></nav>
+<form id="filters" hidden>
+<label>Operator<select id="person"><option value="">All operators</option></select></label>
+<label>Period<select id="period"><option value="all">All dates</option><option value="month">Month &amp; year</option><option value="range">Date range</option></select></label>
+<label hidden>Month<input type="month" id="month"></label>
+<label hidden>Start date<input type="date" id="start"></label>
+<label hidden>End date<input type="date" id="end"></label>
+<button type="button" class="primary" id="pdf">Download PDF</button></form>
+<section id="entry"><div id="issue" hidden></div>
+<div class="grid">
+<article class="card">
+<div class="shift pad">
+<div class="between"><h2>Shift handover</h2><select id="shift" aria-label="Current shift"><option value="">Select shift</option><option value="0">A Shift</option><option value="1">B Shift</option><option value="2">C Shift</option></select></div>
+<div class="route"><div><span>Current team</span><b id="from"></b><small id="fromTime"></small></div><div class="arrow" aria-hidden="true">⟶</div><div><span>Incoming team</span><b id="to"></b><small id="toTime"></small></div></div>
+</div>
+<div class="pad">
+<div class="controls" style="margin-top:0"><label>Duty date<input id="date" type="date" required></label><label>Incoming relay<select id="relay"><option value="">Select relay</option><option>Relay 1</option><option>Relay 2</option></select></label></div>
+<div class="between"><div><h3>Incoming operators</h3><small>Minimum strength · 7</small></div><div class="step"><button id="minus" aria-label="One fewer operator">−</button><output id="available">7</output><button id="plus" aria-label="One more operator">+</button></div></div>
+<div class="between total"><h3>OT required</h3><strong id="required"></strong></div>
+</div>
+</article>
+<article class="card pad recommend" aria-live="polite">
+<div class="between"><h2>Recommended for OT</h2><span id="ready" class="badge green"></span></div>
+<div id="people"></div><div id="reason"></div>
+<button class="primary" id="save">Review &amp; confirm OT</button>
+</article>
+</div>
+<div class="card"><div class="between tableHead"><div><h2>Operator availability</h2><small>Change a status to recalculate the OT list.</small></div><span class="badge" id="off"></span></div>
+<div id="roster"></div></div>
+</section>
+<section id="other" hidden></section>
+</div></main>
+<dialog id="otLogin" aria-labelledby="otLoginTitle">
+<form id="loginForm" style="display:grid;gap:14px">
+<h2 id="otLoginTitle">OT Management</h2>
+<label>Sougata password<input type="password" autocomplete="current-password" required maxlength="8" id="otPassword"></label>
+<small role="status" id="loginError"></small>
+<div class="between"><button type="button" id="cancelOT">Cancel</button><button type="submit" class="primary" id="verifyOT">Continue</button></div>
+</form></dialog>
+<dialog id="modal"><h2 id="heading"></h2><p id="description"></p><form method="dialog"><button value="cancel">Cancel</button><button class="primary" id="accept" value="ok">Confirm</button></form></dialog>
+</template>
+<script id="relayOTCode">
+// Shared by the local preview and the Apps Script save handler.
+function relayOTEngine_() {
+  const team = ['Ashok','Goutam','Koushik','Prakash','Rintu','Santu','Kamal','Sougata','Sudhansu','Tarun'];
+  const display = name => name === 'Kamal' ? 'SK.Kamal' : name;
+  const states = ['Available','Weekly off','Leave','Shift change','Refused OT'];
+  const codes = ['A','B','C'];
+  const weekdays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const nextDay = date => new Date(Date.parse(date)+86400000).toISOString().slice(0,10);
+  const dow = date => new Date(date).getUTCDay();
+  const sequence = i => team.slice(i).concat(team.slice(0,i));
+  function priority(state) {
+    return state.pending.concat(sequence(state.cursor).filter(name => !state.pending.includes(name)));
+  }
+  function calculate(state,count,availability) {
+    if (!Number.isInteger(count) || count<0 || count>10) throw Error('Choose an incoming strength between 0 and 10.');
+    const needed = Math.max(0,7-count);
+    const selected = [], pending = [], events = [];
+    const queue = priority(state);
+    let cursor = state.cursor;
+    for (const name of queue) {
+      const owed = state.pending.includes(name);
+      const reason = availability[name];
+      if (!states.includes(reason)) throw Error('Check availability for '+display(name)+'.');
+      if (selected.length === needed) {
+        if (owed) pending.push(name);
+        continue;
+      }
+      if (!owed) cursor = (team.indexOf(name)+1)%team.length;
+      if (reason === 'Weekly off') {
+        pending.push(name);
+        if (!owed) events.push({name,type:'Pending',why:reason});
+      } else if (reason === 'Available') {
+        selected.push(name);
+        events.push({name,type:'Completed',why:owed?'Pending turn':'Rotation'});
+      } else {
+        events.push({name,type:'Lapsed',why:reason});
+      }
+    }
+    return {needed,selected,pending,cursor,events,queue};
+  }
+  return {team,display,states,codes,weekdays,nextDay,dow,sequence,priority,calculate};
+}
+
+(() => {
+  const host = document.getElementById('pageRelayOT');
+  const root = host.attachShadow({mode:'open'});
+  root.append(document.getElementById('otLayout').content.cloneNode(true));
+  const el = id => root.getElementById(id);
+  const {team,display,states,weekdays,codes,dow,nextDay,sequence,priority,calculate}=relayOTEngine_();
+  const times=['6 AM – 2 PM','2 PM – 10 PM','10 PM – 6 AM'];
+  const tabs=['OT Entry','Rotation','History','Summary','Rules'];
+  const dateText=date=>date.split('-').reverse().join('/');
+  const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+  const owner=()=>String(localStorage.getItem(STORAGE_KEY)||'').trim();
+  const badge=(text,color='')=>'<span class="badge '+color+'">'+text+'</span>';
+  let state, count=7, overrides={}, proposal, active=0, admin=false, generation=0, busy=false;
+  const status=name=>overrides[name] || state.source.availability[name];
+  const availability=()=>Object.fromEntries(team.map(n=>[n,status(n)]));
+  const generate=()=>calculate(state,count,availability());
+  const esc=value=>String(value).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+  const lastDate=()=>state.log.at(-1)?.date || '';
+  function table(headers,rows,selected=[]){
+  return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map((row,i)=>'<tr class="'+(selected[i]?'selected':'')+'">'+row.map((value,j)=>'<td data-label="'+headers[j]+'">'+value+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function schedule(){
+  const i=Number(el('shift').value);
+  const to=el('relay').value;
+  const date=el('date').value;
+  return {date,to,shift:codes[i]+' → '+codes[(i+1)%3],target:i===2?nextDay(date):date};
+}
+function draw(){
+  const {date,to,target}=schedule();
+  const i=Number(el('shift').value);
+  const j=(i+1)%3;
+  el('dateTitle').textContent=weekdays[dow(date)]+', '+dateText(date);
+  el('from').textContent='Relay 3 · '+codes[i]+' Shift';
+  el('to').textContent=to+' · '+codes[j]+' Shift';
+  el('fromTime').textContent=times[i];
+  el('toTime').textContent=times[j]+(target!==date?' · '+dateText(target):'');
+  el('available').textContent=count;
+  el('plus').disabled=count>=10;
+  el('minus').disabled=count<=0;
+  proposal=generate();
+  const {needed,selected,pending,cursor,events,queue}=proposal;
+  el('required').textContent=needed+(needed===1?' operator':' operators');
+  el('ready').textContent=needed?selected.length+' of '+needed+' selected':'Full team';
+  el('ready').className='badge '+(needed===selected.length?'green':'red');
+  el('people').innerHTML=needed?selected.map(name=>{
+    const owed=state.pending.includes(name);
+    return '<div class="person"><div class="avatar">'+display(name).slice(0,2).toUpperCase()+'</div><div><strong>'+display(name)+'</strong><small>'+(owed?'Weekly off · turn carried forward':'Next in alphabetical order')+'</small></div>'+badge(owed?'Pending turn':'Rotation',owed?'amber':'green')+'</div>';
+  }).join(''):'<div class="empty">Minimum strength met. No overtime required.</div>';
+  const notes=[];
+  if(selected.length<needed)notes.push('<div class="warn">Short by '+(needed-selected.length)+'. Review operator availability.</div>');
+  for(const event of events.filter(e=>e.type==='Lapsed'))notes.push('<div>'+display(event.name)+' · Lapsed ('+event.why+')</div>');
+  if(pending.length)notes.push('<div>Pending turns · '+pending.map(display).join(', ')+'</div>');
+  const next=sequence(cursor).find(n=>!pending.includes(n));
+  if(next)notes.push('<div>Next regular turn · <b>'+display(next)+'</b></div>');
+  el('reason').innerHTML=notes.join('');
+  el('save').disabled= !needed || selected.length!==needed || !el('date').checkValidity();
+  const off=team.filter(n=>status(n)==='Weekly off').map(display);
+  el('off').textContent='Weekly off · '+(off.join(', ')||'None');
+  const list=queue.map((name,index)=>{
+    const event=events.find(e=>e.name===name);
+    const chosen=selected.includes(name);
+    const result=chosen?badge('Selected','green'):pending.includes(name)?badge('Pending','amber'):event?badge('Lapsed','red'):'Waiting';
+    const input='<select '+(state.source.availability[name]!=='Available'?'disabled ':'')+'aria-label="'+display(name)+' availability" data-name="'+name+'">'+states.map(v=>'<option'+(status(name)===v?' selected':'')+'>'+v+'</option>').join('')+'</select>';
+    return [index+1,'<b>'+display(name)+'</b>',input,result];
+  });
+  if(el('shift').value===''){
+    el('from').textContent='Relay 3';
+    el('to').textContent='Choose shift';
+    el('fromTime').textContent=el('toTime').textContent='';
+  } else if (!to) el('to').textContent='Select relay';
+  entryStatus();
+  el('roster').innerHTML=table(['Priority','Operator','Today’s status','OT decision'],list,queue.map(n=>selected.includes(n)));
+}
+function panel(title,content){
+  return '<div class="card"><div class="tableHead"><h2>'+title+'</h2></div>'+content+'</div>';
+}
+
+  function showNotice(text,error=false) {
+    el('notice').hidden=!text;
+    el('notice').textContent=text;
+    el('notice').classList.toggle('problem',error);
+  }
+  function setBusy(value){
+    busy=value;
+    el('refresh').disabled=value;
+    el('content').inert=value;
+    el('content').setAttribute('aria-busy',String(value));
+    el('progress').hidden=!value;
+  }
+  const sougataMenu=document.getElementById('otSougataMenu');
+  const dashboard=document.getElementById('pageDashboard');
+  const passwordDialog=el('otLogin');
+  const passwordField=el('otPassword');
+  const isSougata=()=>owner().toLowerCase()==='sougata';
+  const otKey='r3_sougata_ot_session';
+  const otToken=()=>sessionStorage.getItem(otKey)||'';
+  const canManage=()=>isAshokAdminSession_() || (isSougata() && !!otToken());
+  function updateSougataMenu(){
+    const visible=dashboard.classList.contains('active') && isSougata() && !window.operatorAppLockActive_;
+    sougataMenu.style.setProperty('display',visible?'flex':'none','important');
+    if(!isSougata())sessionStorage.removeItem(otKey);
+  }
+  new MutationObserver(updateSougataMenu).observe(dashboard,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('storage',updateSougataMenu);
+  updateSougataMenu();
+  function promptSougata(){
+    generation++;
+    sessionStorage.removeItem(otKey);
+    if(el('modal').open)el('modal').close();
+    state=null;
+    el('content').hidden=true;
+    setBusy(false);
+    showNotice('');
+    passwordDialog.returnValue='cancel';
+    passwordField.value='';
+    el('loginError').textContent='';
+    el('verifyOT').disabled=false;
+    if(!passwordDialog.open)passwordDialog.showModal();
+    passwordField.focus();
+  }
+  function cancelPassword(){
+    generation++;
+    passwordField.value='';
+    passwordDialog.close('cancel');
+    if(host.classList.contains('active'))showPage('pageDashboard');
+  }
+  passwordDialog.oncancel=event=>{event.preventDefault();cancelPassword()};
+  el('cancelOT').onclick=cancelPassword;
+  el('loginForm').onsubmit=e=>{
+    e.preventDefault();
+    if(!isSougata() || !passwordField.value || el('verifyOT').disabled)return;
+    const ticket=++generation;
+    const params={name:owner(),password:passwordField.value};
+    passwordField.value='';
+    el('verifyOT').disabled=true;
+    el('loginError').textContent='Verifying…';
+    postSougataLetterRequest_('relayOTVerify',params,result=>{
+      if(ticket!==generation || !isSougata() || !passwordDialog.open || !host.classList.contains('active'))return;
+      el('verifyOT').disabled=false;
+      if(!result?.authenticated || result.status!=='success' || !result.token){
+        el('loginError').textContent=result?.message || 'Verification failed. Try again.';
+        passwordField.focus();
+        return;
+      }
+      sessionStorage.setItem(otKey,result.token);
+      passwordDialog.close('ok');
+      load(el('date').value||today());
+    });
+  };
+  sougataMenu.onclick=()=>{if(isSougata())open(true)};
+
+
+  function request(action,extra={}) {
+    return new Promise((resolve,reject)=>{
+      const params={...extra,name:owner()};
+      if (admin && isSougata()) {
+        params.otToken=otToken();
+      } else if (admin) {
+        if (!isAshokAdminSession_()) return reject(Error('Sign in as admin again.'));
+        params.adminName=owner();
+        params.authToken=sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY);
+      }
+      const ticket=generation;
+      postSougataLetterRequest_(action,params,result=>{
+        if (ticket===generation && admin && isSougata() && host.classList.contains('active') && result?.status==='ot_login'){
+          promptSougata();
+          reject(Error('Sign in again.'));
+          return;
+        }
+        if (result?.status==='success') resolve(result);
+        else reject(Error(result?.message || 'Check the connection and Apps Script version.'));
+      });
+    });
+  }
+  function activeSession(id,name) {
+    return id===generation && host.classList.contains('active') && name===owner() && (!admin || canManage());
+  }
+  function setShift(){
+    const i=Number(el('shift').value);
+    el('relay').value=state.source.relays[i] || '';
+  }
+  function entryStatus(){
+    const source=state.source;
+    const i=Number(el('shift').value);
+    const messages=[...source.notes];
+    if (source.shift!==-1 && source.shift!==i) messages.push('Manual shift override.');
+    if (!source.relays[i]) messages.push('Confirm the incoming relay manually.');
+    else if (el('relay').value!==source.relays[i]) messages.push('Manual relay override.');
+    if (lastDate() && source.date<=lastDate()) messages.push('Last confirmed OT · '+dateText(lastDate())+'. Choose a later date or undo the last entry in Rules.');
+    el('issue').textContent=messages.join(' ');
+    el('issue').hidden=!messages.length;
+    el('save').disabled ||= !el('relay').value || source.date!==el('date').value || source.date<=lastDate() || el('shift').value==='';
+  }
+  async function load(date,feedback=''){
+    const id=++generation, name=owner();
+    setBusy(true);
+    el('content').hidden=true;
+    showNotice(feedback);
+    try {
+      const result=await request(admin?'relayOTRead':'relayOTPersonal',{date});
+      if (!activeSession(id,name)) return;
+      state=result;
+      if (!admin) personal();
+      else {
+        overrides={};
+        count=7;
+        el('date').value=date;
+        el('shift').value=state.source.shift<0?'':String(state.source.shift);
+        setShift();
+        view(active);
+      }
+      el('content').hidden=false;
+    } catch(error){
+      if (id===generation) showNotice((feedback?feedback+' ':'')+error.message+' Use Refresh to try again.',true);
+    } finally {
+      if(id===generation)setBusy(false);
+    }
+  }
+  function open(isAdmin){
+    if (isAdmin && !isSougata() && !isAshokAdminSession_()) return showCustomAlert('Admin login required.');
+    if (!owner() || owner().toLowerCase()==='guest') return showCustomAlert('Please sign in as an operator.');
+    admin=isAdmin;
+    active=0;
+    state=null;
+    el('back').textContent=admin && isAshokAdminSession_()?'◀ Admin Portal':'◀ Dashboard';
+    el('title').textContent=admin?'OT Management':'My OT Status';
+    el('tabs').hidden=!admin;
+    el('dateTitle').hidden=!admin;
+    el('dateTitle').textContent='';
+    el('filters').reset();
+    el('month').value=today().slice(0,7);
+    el('filters').hidden=true;
+    el('date').value=today();
+    showPage('pageRelayOT');
+    if(!host.classList.contains('active'))return;
+    if(admin && isSougata() && !otToken())promptSougata();
+    else load(today());
+  }
+  function clear(){
+    generation++;
+    if(el('modal').open)el('modal').close();
+    if(passwordDialog.open)passwordDialog.close('cancel');
+    state=null;
+    el('content').hidden=true;
+    el('other').replaceChildren();
+    el('roster').replaceChildren();
+    el('people').replaceChildren();
+    setBusy(false);
+  }
+  new MutationObserver(()=>{if(!host.classList.contains('active'))clear()}).observe(host,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('storage',e=>{
+    if(host.classList.contains('active') && (!e.key || e.key===STORAGE_KEY)){clear();showPage('pageLogin')}
+  });
+  document.getElementById('otAdminMenu').onclick=()=>open(true);
+  document.getElementById('otMyMenu').onclick=()=>open(false);
+  el('back').onclick=()=>showPage(admin && isAshokAdminSession_()?'pageAdminPortal':'pageDashboard');
+  el('refresh').onclick=()=>load(el('date').value||today());
+  function rotation(){
+    const queue=priority(state);
+    const first=queue.find(n=>!state.pending.includes(n));
+    const headers=['Priority','Operator'];
+    if(admin)headers.push('Weekly off');
+    headers.push('Turn');
+    return panel('OT priority',table(headers,queue.map((n,i)=>{
+      const cells=[i+1,display(n)];
+      if(admin)cells.push(weekdays[state.source.off[team.indexOf(n)]]);
+      cells.push(state.pending.includes(n)?badge('Pending','amber'):badge(n===first?'Next regular':'Waiting'));
+      return cells;
+    }),queue.map(n=>n===state.name)));
+  }
+  function stats(values){
+    return '<div class="stats">'+values.map(([label,n])=>'<div class="card pad"><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>';
+  }
+  function outcome(item){
+    return badge(esc(item.type),item.type==='Pending'?'amber':item.type==='Lapsed'?'red':'green')+' '+esc(item.why);
+  }
+  function personal(){
+    el('entry').hidden=true;
+    el('other').hidden=false;
+    const name=state.name;
+    const queue=priority(state);
+    const history=state.history.slice().reverse();
+    const first=queue[0];
+    el('other').innerHTML='<div class="card pad"><h2>'+display(name)+' · Priority '+(queue.indexOf(name)+1)+'</h2><p>First in queue · '+display(first)+'</p></div>'+
+      stats([['Completed',history.filter(e=>e.type==='Completed').length],['Pending now',Number(state.pending.includes(name))],['Lapsed',history.filter(e=>e.type==='Lapsed').length]])+
+      rotation()+panel('My OT history',history.length?table(['Duty date','Shift','Incoming team','Outcome'],history.map(e=>[esc(dateText(e.date)),esc(e.shift),esc(e.to),outcome(e)])):'<div class="empty">No saved turns yet.</div>');
+  }
+  let reportBody=[], reportHeaders=[];
+  function report(){
+    const month=el('month').value;
+    const from=el('start').value, to=el('end').value;
+    const person=el('person').value;
+    const range=el('period').value==='range';
+    el('month').parentElement.hidden=el('period').value!=='month';
+    el('start').parentElement.hidden=el('end').parentElement.hidden=!range;
+    const invalid=range && from && to && from>to;
+    const entries=state.log.slice().reverse().filter(item=>item.action==='save' &&
+      (range ? ((!from||item.date>=from)&&(!to||item.date<=to)) : el('period').value==='all'||item.date.startsWith(month)));
+    const log=entries.flatMap(item=>item.events.filter(event=>!person||event.name===person).map(event=>({...item,...event})));
+    const total=(type,name)=>log.filter(e=>e.type===type&&(!name||e.name===name)).length;
+    const names=person?[person]:team;
+    const totals=stats([['Completed',total('Completed')],['Pending now',names.filter(n=>state.pending.includes(n)).length],['Lapsed',total('Lapsed')]]);
+    let visible;
+    if(active===2){
+      reportHeaders=['Duty date','Operator','Shift','Incoming team','Outcome'];
+      reportBody=log.map(e=>[dateText(e.date),display(e.name),e.shift.replace('→','to'),e.to,e.type+' / '+e.why]);
+      visible=log.map(e=>[esc(dateText(e.date)),esc(display(e.name)),esc(e.shift),esc(e.to),outcome(e)]);
+    }else{
+      reportHeaders=['Operator','Completed','Pending now','Lapsed'];
+      reportBody=names.map(n=>[display(n),total('Completed',n),Number(state.pending.includes(n)),total('Lapsed',n)]);
+      visible=reportBody;
+    }
+    el('pdf').disabled=!!invalid || !reportBody.length;
+    el('other').innerHTML=invalid?'<div class="box">Check the start and end dates.</div>':totals+panel(active===2?'OT history':'Operator totals',visible.length?table(reportHeaders,visible):'<div class="empty">No saved turns for this period.</div>');
+  }
+  function rules(){
+    const last=state.log.at(-1);
+    el('other').innerHTML='<article class="card pad rules"><h2>Relay 3 rotation rules</h2>'+
+      '<ol><li>Leave, shift change and refusal lapse a turn only when it comes up.</li>'+
+      '<li>Alphabetical OT order<br>'+team.map(display).join(' &rarr; ')+'</li></ol>'+
+      (last?'<div class="box"><p>Last saved · '+(last.date?esc(dateText(last.date))+' · '+esc(last.shift):'Initial priority')+'</p><button id="undo">Undo last save</button></div>':
+      '<div class="box"><label>Starting operator<select id="first">'+team.map(n=>'<option value="'+n+'">'+display(n)+'</option>').join('')+'</select></label><button id="setFirst">Save starting operator</button></div>')+'</article>';
+    if(last) el('undo').onclick=()=>confirmAction('Undo last save?',last.date?'Restore the rotation before '+dateText(last.date)+' and remove that handover from totals?':'Restore the original starting priority?','Undo save',()=>commit({action:'undo'},last.date||today(),'Previous rotation restored.'));
+    else el('setFirst').onclick=()=>{
+      const first=el('first').value;
+      confirmAction('Set starting operator?',display(first)+' will be first in the rotation.','Confirm',()=>commit({action:'start',first},el('date').value,'Starting priority saved.'));
+    };
+  }
+  function view(index){
+    active=index;
+    el('tabs').innerHTML=tabs.map((label,i)=>'<button aria-selected="'+(i===index)+'" data-tab="'+i+'">'+label+'</button>').join('');
+    el('entry').hidden=index!==0;
+    el('other').hidden=!index;
+    el('filters').hidden=index!==2&&index!==3;
+    el('dateTitle').hidden=index!==0;
+    if(index===0)draw();
+    else if(index===1)el('other').innerHTML=rotation();
+    else if(index===4)rules();
+    else report();
+  }
+  el('person').innerHTML+='<option disabled>────────</option>'+team.map(n=>'<option value="'+n+'">'+display(n)+'</option>').join('');
+  el('filters').onchange=report;
+  el('filters').onsubmit=e=>e.preventDefault();
+  el('pdf').onclick=async()=>{
+    const title=active===2?'OT History':'OT Summary';
+    const headers=reportHeaders,rows=reportBody;
+    const caption=[...el('filters').querySelectorAll('label:not([hidden])')].map(label=>{
+      const field=label.querySelector('select,input');
+      return field.selectedOptions?.[0]?.textContent||field.value||'Open';
+    }).join(' / ');
+    try{
+      await loadSubmittedDutyPdfLibraries_();
+      if(!admin || !canManage() || !host.classList.contains('active'))return;
+      const doc=new window.jspdf.jsPDF({orientation:'landscape',format:'a4'});
+      doc.setFont('helvetica','bold');
+      doc.text('Relay 3 / '+title,12,15);
+      doc.setFontSize(11);
+      doc.text(caption,12,23);
+      doc.autoTable({head:[headers],body:rows,startY:29,styles:{fontStyle:'bold',fontSize:11},headStyles:{fillColor:[12,79,82]}});
+      doc.save(title.replace(' ','-')+'-'+today()+'.pdf');
+    }catch(error){showCustomAlert('PDF unavailable. Check your connection and retry.')}
+  };
+  async function commit(values,date,message){
+    if (busy || !admin || !state) return;
+    if (!canManage()) {
+      if (isSougata()) promptSougata();
+      else showCustomAlert('Sign in as admin again.');
+      return;
+    }
+    const token=++generation, name=owner();
+    setBusy(true);
+    showNotice('Saving OT…');
+    const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    try{
+      await request('relayOTSave',{payload:JSON.stringify({...values,id,previous:state.revision})});
+      if (!activeSession(token,name))return;
+      active=0;
+      window.scrollTo(0,0);
+      await load(date,message);
+    }catch(error){
+      if(generation!==token)return;
+      setBusy(false);
+      el('content').hidden=true;
+      showNotice(error.message+' Refresh to check the saved rotation before retrying.',true);
+      window.scrollTo(0,0);
+    }
+  }
+  function confirmAction(title,text,label,action){
+  const modal=el('modal');
+  el('heading').textContent=title;
+  el('description').textContent=text;
+  el('accept').textContent=label;
+  modal.returnValue='';
+  modal.onclose=()=>{if(modal.returnValue==='ok')action()};
+  modal.showModal();
+}
+el('tabs').onclick=e=>{if(e.target.dataset.tab!==undefined)view(+e.target.dataset.tab)};
+el('roster').onchange=e=>{
+  const name=e.target.dataset.name;
+  overrides[name]=e.target.value;
+  draw();
+  el('roster').querySelector('[data-name="'+name+'"]').focus({preventScroll:true});
+};
+el('plus').onclick=()=>{count++;draw()};
+el('minus').onclick=()=>{count--;draw()};
+
+  el('shift').onchange=()=>{setShift();draw()};
+  el('relay').onchange=draw;
+  el('date').onchange=()=>{
+    if(!el('date').checkValidity()||!el('date').value){el('date').value=state.source.date;return}
+    load(el('date').value);
+  };
+  el('save').onclick=()=>{
+    if(busy || el('date').value!==state.source.date)return;
+    const entry=schedule();
+    const detail=proposal.events.map(e=>display(e.name)+' · '+(e.type==='Completed'?'OT':e.type+' · '+e.why)).join('\n');
+    const payload={action:'save',date:entry.date,to:entry.to,shiftIndex:Number(el('shift').value),
+      source:state.source,availability:availability(),count,events:proposal.events};
+    confirmAction('Confirm OT?',dateText(entry.date)+' · '+entry.shift+' · '+entry.to+
+      '\nIncoming strength '+count+' · '+proposal.needed+' OT\n\n'+detail+
+      '\n\nSave as completed and advance the rotation?','Confirm OT',()=>commit(payload,nextDay(entry.date),'OT saved for '+dateText(entry.date)+' · '+proposal.selected.map(display).join(', ')+'.'));
+  };
+})();
+
 </script>
 </body>
 </html>
