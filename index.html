@@ -10151,11 +10151,31 @@ table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-colum
   #roster td:nth-child(3),#roster td:last-child {grid-column:1/-1}
 }
 
-.badge.waiting {color:#144c94;background:#deedff}
-.badge.regular,#reason .next-turn {color:#00623e;background:#d8f6e6}
-.badge.amber,.stats .ot-pending :is(b,small) {color:#923b06}
-.badge.amber,.stats .ot-pending {background:#ffead1}
-#reason .next-turn {display:inline-block;border-radius:8px;padding:5px 9px;font-weight:700}
+
+#content .badge, #reason .next-turn {
+  background:transparent;
+  padding:0;
+  border-radius:0;
+  font-size:17px;
+  line-height:1.4;
+  font-weight:800;
+}
+#content .badge.waiting {color:#073785}
+#content .badge.regular,#reason .next-turn {color:#004e2b}
+#content .badge.amber,.stats .ot-pending :is(b,small) {color:#8a3100}
+#content .badge.green {color:#005347}
+#content .badge.red {color:#8b172c}
+#content tr.selected,#content tr.selected td {background:transparent}
+#content tr.selected td:first-child {box-shadow:none}
+#content tr.selected {border-left:0}
+#other td {font-weight:750;font-size:17px}
+#other td::before,#other th {font-weight:750;color:#254253}
+#other .stats small {font-weight:750}
+#other .stats .ot-pending small {color:#8a3100}
+@media screen and (max-width:810px) {
+  #content td .badge,#reason .next-turn,#other td {font-size:18px;font-weight:800}
+  #other td::before {font-size:16px}
+}
 </style>
 <header><div class="wrap"><button id="back">◀ Admin Portal</button><div class="brand">Relay 3</div><button id="refresh">↻ Refresh</button></div></header>
 <main class="wrap">
