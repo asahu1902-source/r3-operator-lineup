@@ -10069,7 +10069,7 @@ dialog form{display:flex;justify-content:flex-end;gap:9px}
 #notice button{margin-left:8px;font-size:13px}
 .rules li{margin:12px 0}.rules ol{padding-left:22px}
 @media(max-width:810px){.grid{grid-template-columns:1fr}.title{align-items:start;flex-direction:column;gap:4px}.nav{gap:16px}.admin{display:none}.pad,.tableHead{padding:15px}.route{gap:6px;grid-template-columns:1fr 32px 1fr}.route b{font-size:18px}td,th{padding:10px}.stats .pad{padding:12px}}
-@media(max-width:610px){
+@media(max-width:810px){
 :host{font-size:14px}.wrap{width:94%}.brand{font-size:14px;gap:6px}.mark{width:30px;height:30px;font-size:16px}.demo{font-size:10px;gap:4px;letter-spacing:.3px}header .row{gap:8px}header button{padding:6px 8px;font-size:12px}header .wrap{min-height:56px;gap:5px}main{padding-top:18px}.nav{gap:4px;justify-content:space-between;margin-bottom:13px}.nav button{font-size:13px}.controls{gap:8px}.route b{font-size:17px}.route small{font-size:12px}.person{padding:10px;gap:8px}.person strong{font-size:15px}.badge{font-size:11px;padding:5px 8px}.step{width:124px}.stats{gap:6px}.stats .pad{padding:10px}.stats b{font-size:22px}.stats small{font-size:12px}
 table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:13px 14px;border-top:1px solid var(--line);align-items:center}td{border:0;padding:0;overflow-wrap:anywhere}td:before{content:attr(data-label);display:block;font-size:11px;color:var(--muted)}.selected td:first-child{box-shadow:none}.selected{border-left:3px solid #129a80}.selected td{background:transparent}.selected{background:#f2fcf9}td select{max-width:100%;width:100%}.tableHead{gap:6px}.history td:last-child{grid-column:1/-1}
 }
@@ -10089,6 +10089,67 @@ table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-colum
 #other .stats{margin-bottom:0}select:disabled{opacity:1;background:#eaf0f2}
 #content[inert]{opacity:.64}#modal{max-height:90dvh;overflow:auto}
 @media(max-width:500px){header .wrap{gap:4px;min-height:52px}.brand{font-size:13px}header button{padding:7px}.pad,.tableHead{padding:12px}.wrap{width:100%}.route{gap:4px}.route b{font-size:15px}.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.controls input{width:100%;padding-inline:4px}#shift{max-width:45%}.nav{gap:12px}.person{flex-wrap:wrap}}
+/* Shared phone layout for My OT Status and both management logins. */
+@media screen and (max-width:810px) {
+  :host {font-size:17px;font-weight:700;line-height:1.45;--muted:#375365}
+  h1 {font-size:29px;font-weight:800}
+  h2 {font-size:21px;font-weight:800;line-height:1.28}
+  h3,.person strong,.route b {font-size:18px;font-weight:800}
+  .date,.brand,header button,.nav button,label,small,.shift select,.route small,
+  .badge,.stats small,.route span,.eyebrow,td::before {
+    font-size:15px;font-weight:700;letter-spacing:normal
+  }
+  button,input,select,td select,#reason,dialog {font-size:17px;font-weight:700}
+  button,input,select,td select {min-height:44px}
+  .nav {display:flex;flex-wrap:wrap;gap:5px 10px;justify-content:flex-start;border:0}
+  .nav button {flex:1 1 auto;padding:8px 7px;border:1px solid #bed2d3}
+  .nav button[aria-selected=true] {background:#006958;color:white;border-color:#006958}
+  .badge {white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.35}
+  .badge:not(.green,.red,.amber){color:#304d5c}
+  .between,.person,dialog form {flex-wrap:wrap}
+  .step {width:136px}
+  .step button {width:41px}
+  .step output {font-size:22px}
+  .total strong,.stats b {font-size:27px;font-weight:800}
+  .stats {gap:6px}
+  .stats .pad {padding:11px 5px;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+  .stats small {line-height:1.25}
+  .controls {grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+  .controls input,.controls select {width:100%}
+  .route {grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);gap:5px}
+  .route span {text-transform:none}
+  .route .arrow {font-size:22px}
+  .route small {color:#e5f6fa}
+  .person {padding:12px;gap:9px}
+  .person>div:nth-child(2){flex:1 1 145px}
+  .person .badge {margin-left:0}
+  table {font-size:18px;font-weight:700}
+  tr {gap:12px;padding:15px 13px}
+  td:first-child {color:#233f50}
+  td::before {color:#375365;margin-bottom:3px}
+  td b {font-weight:800}
+  td select {padding:6px 4px;font-size:16px}
+  td:last-child:nth-child(odd) {grid-column:1/-1}
+  #roster tr {grid-template-columns:minmax(145px,1.15fr) minmax(0,1fr);gap:10px}
+  #roster .badge {padding-inline:7px}
+  .rules li {overflow-wrap:anywhere}
+  .primary:disabled {opacity:1;background:#486e6b;border-color:#486e6b}
+  #modal,#otLogin {padding:17px}
+}
+@media screen and (max-width:380px) {
+  .stats {grid-template-columns:1fr}
+  .stats .pad {flex-direction:row;align-items:center;padding:7px 14px}
+  .stats small {font-size:16px}
+  .stats b {font-size:23px}
+  #shift {max-width:100%}
+  .controls {grid-template-columns:1fr}
+  .brand {display:none}
+  .recommend .between {gap:8px}
+}
+@media screen and (max-width:345px) {
+  #roster tr {grid-template-columns:1fr 1fr}
+  #roster td:nth-child(3),#roster td:last-child {grid-column:1/-1}
+}
 </style>
 <header><div class="wrap"><button id="back">◀ Admin Portal</button><div class="brand">Relay 3</div><button id="refresh">↻ Refresh</button></div></header>
 <main class="wrap">
