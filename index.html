@@ -4564,17 +4564,18 @@
     }
 
     function startOperatorDutyTestingModePolling_() {
-      if (isAshokAdminSession_()) return;
       stopOperatorDutyTestingModePolling_();
       window.operatorTestingModePoll_ = setInterval(function() {
         const page = document.getElementById('pagePosition');
         const pageActive = !!(page && page.classList.contains('active'));
         if (!pageActive && !window.operatorTestingModeBlocked_) { stopOperatorDutyTestingModePolling_(); return; }
         if (window.operatorTestingModeCheckInFlight_) return;
+        const plantTicket=window.r3Plant?.ticket();
         window.operatorTestingModeCheckInFlight_ = true;
         requestOperatorDutyTestingMode_(function(res) {
           window.operatorTestingModeCheckInFlight_ = false;
           if (!res || res.status !== 'success') return;
+          if(plantTicket===window.r3Plant?.ticket() && page.classList.contains('active') && 'plantDay' in res && (!res.testingMode||isAshokAdminSession_())&&!window.r3Plant.busy())window.r3Plant.apply(res.plantDay);
           if (res.testingMode) {
             if (pageActive && !window.operatorTestingModeBlocked_) {
               blockOperatorPositionForTestingMode_(res.message);
@@ -6569,6 +6570,8 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
 
     function showPage(pageId) {
+      if(pageId==='pagePlantAdmin' && (!isAshokAdminSession_() || currentUserType()!=='ashok'))return;
+      window.r3Plant?.route(pageId);
       const currentUser = (localStorage.getItem(STORAGE_KEY) || '').trim();
       if (pageId === 'pageAdminSougataLetterAccess' && !isAshokAdminSession_()) { showCustomAlert('Admin portal is available only for Ashok.'); showPage('pageDashboard'); return; }
       if (pageId === 'pageAdminLetterPad' && !isAshokAdminSession_() && (!isSougataLetterSession_() || currentUser.toLowerCase() !== 'sougata')) { showPage('pageDashboard'); return; }
@@ -6734,7 +6737,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
 
     let sougataAccessPollTimer_=null,sougataAccessPollBusy_=false,sougataLoginPromptSeq_=0;
-    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
+    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={plantDayRead:'r3-plant-day',plantDaySave:'r3-plant-day',relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
     function letterPadDraftRole_(){if(isAshokAdminSession_())return'admin';if(isSougataLetterSession_())return'sougata';return''}
     function letterPadDraftLocalKey_(role){return'r3_letter_pad_body_draft_v1_'+role}
     function sanitizeLetterPadDraftHtml_(html){const box=document.createElement('template');box.innerHTML=String(html||'');box.content.querySelectorAll('script,iframe,object,embed,form,input,button,link,meta').forEach(n=>n.remove());box.content.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)}));return box.innerHTML}
@@ -7575,10 +7578,10 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     function primeStartupDuty() {
       const entry = {started:Date.now()};
       startupDutyRead = entry;
-      entry.board = readPositionData('getLatestDuty');
+      
       entry.status = readPositionData('getDutyStatus');
-      Promise.all([entry.board, entry.status]).then(([board,status]) => {
-        if (startupDutyRead === entry && (!board || !status || board.status !== 'success' || status.status !== 'success')) startupDutyRead = null;
+      entry.status.then(status => {
+        if (startupDutyRead === entry && (!status || status.status !== 'success')) startupDutyRead = null;
       });
     }
     let liveBoardGeneration = 0;
@@ -7617,11 +7620,12 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       const warm = opening && !query && startupDutyRead && Date.now() - startupDutyRead.started < 20000 ? startupDutyRead : null;
       startupDutyRead = null;
       const liveStatus = warm ? warm.status : readPositionData('getDutyStatus', query);
-      const res = await (warm ? warm.board : readPositionData('getLatestDuty', query));
+      const res = await readPositionData('getLatestDuty', query+(opening?'&plantCheck=1':''));
       if (boardId !== liveBoardGeneration || currentUserType() !== currentUser.toLowerCase()) return;
       if (res && res.status === 'app_locked') { forceOperatorToAppLockLogin_(currentUser, res.message); return; }
       if (res && res.status === 'testing_mode') { blockOperatorPositionForTestingMode_(res.message); return; }
       if (res && res.status === 'maintenance') { showMaintenancePage(); return; }
+      if(opening && res?.status==='plant_day' && res.plantDay){window.r3Plant.apply(res.plantDay);return 'ready'}
       if (opening && (!res || res.status !== 'success' || !res.board)) throw Error((res && res.message) || 'The duty lineup request did not complete. Check your connection and try again.');
       if (res && res.status === 'success' && res.board) {
         renderOperatorPositionLockNotice_(res.positionLock);
@@ -10693,6 +10697,132 @@ el('minus').onclick=()=>{count--;draw()};
       '\nIncoming strength '+count+' · '+proposal.needed+' OT\n\n'+detail+
       '\n\nSave as completed and advance the rotation?','Confirm OT',()=>commit(payload,nextDay(entry.date),'OT saved for '+dateText(entry.date)+' · '+proposal.selected.map(display).join(', ')+'.'));
   };
+})();
+
+</script>
+<style>#pagePosition.plantOnly > :not(#plantNotice){display:none!important}#plantNotice[hidden],#plantMenu[hidden]{display:none!important}</style>
+<script>
+(()=>{
+'use strict';
+const position=document.getElementById('pagePosition'),grid=document.getElementById('adminMenuGrid');
+const root=document.createElement('div');root.className='screen-page';root.id='pagePlantAdmin';
+document.getElementById('pageAdminPortal').after(root);
+const host=document.createElement('div');host.id='plantNotice';host.hidden=true;
+const shadow=host.attachShadow({mode:'open'});shadow.innerHTML="<style>\n*{box-sizing:border-box}:host{display:block;margin:0;background:#edf3f5;color:#102f45;font:15px/1.45 \"Segoe UI\",sans-serif}button,input,textarea,select{font:inherit;color:inherit;border:1px solid #c3d3dc;border-radius:10px;background:white;padding:11px 14px;min-width:0}button,select{cursor:pointer;font-weight:650}button:hover{filter:brightness(.95)}button:focus-visible{outline:3px solid #00bcc2}header,.row,nav,.bar{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}header{background:#09283e;color:white;padding:16px max(4%,calc(50% - 510px))}.brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:800}.brand b{background:#65e3c8;color:#093448;padding:7px;border-radius:10px}header small,.tag{font-size:11px;letter-spacing:1.6px;font-weight:800;color:#9deee2}header select{background:#18394f;border-color:#426174;color:white;padding:8px}main{display:block;width:min(94%,1020px);margin:22px auto}h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,30px)}h2{font-size:20px}p,small{color:#536d7e}small{font-size:13px}.bar{margin-bottom:16px}.primary{background:#006d60;color:white;border-color:#006d60}.dark{background:#12354c;color:white;border:1px solid #496074}.panel,dialog{background:white;border:1px solid #d7e2e7;border-radius:18px;padding:22px;box-shadow:0 7px 20px #14374c08}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{display:grid;gap:14px;align-content:start}.pill{border-radius:20px;background:#e4f6ef;color:#00634e;font-weight:700;padding:6px 12px;font-size:13px}label{font-size:14px;font-weight:650;display:block}input,textarea{width:100%;margin-top:5px;font-weight:450;font-size:16px}textarea{resize:vertical;min-height:99px}.switch{display:flex;align-items:center;gap:9px;cursor:pointer}.switch input{appearance:none;background:#738592;width:44px;height:25px;border:0;border-radius:25px;margin:0;padding:3px;flex:none;cursor:pointer}.switch input:before{content:'';display:block;border-radius:50%;background:white;width:19px;height:19px}.switch input:checked{background:#007564}.switch input:checked:before{transform:translateX(19px)}.pair{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}.line{border-top:1px solid #dde6eb;padding-top:14px}.row button{flex:1}.hero{background:#0b3449;color:white;padding:24px;border-radius:16px;text-align:left;display:flex;align-items:center;justify-content:space-between;font-size:20px}.hero span{color:#76efd1;font-size:28px}dialog{width:min(92%,410px);color:#143146}dialog p{margin:16px 0}dialog::backdrop{background:#051826ad}\n.stage{--accent:#ffce62;position:relative;height:clamp(500px,72dvh,830px);background:radial-gradient(ellipse at 72% 20%,#154666,transparent 65%),#081b30;border-radius:18px;overflow:hidden;isolation:isolate}.holiday{--accent:#85f1dc;background:radial-gradient(ellipse at 65% 12%,#5b3997,transparent 70%),#151d54}.stage:before{content:'';position:absolute;inset:0;background:radial-gradient(#b8e1fb35 1px,transparent 1px) 0 0/26px 26px;mask-image:linear-gradient(130deg,#000,transparent 60%,#000)}.card{position:absolute;left:0;top:0;width:min(88%,410px);border:1.5px solid var(--accent);color:white;background:linear-gradient(150deg,#153652f7,#091d32fc);padding:22px 18px;border-radius:23px;text-align:center;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 20%,transparent);font-weight:400;overflow-wrap:anywhere}.holiday .card{background:linear-gradient(140deg,#423180,#151949)}.card:hover{filter:none}.card strong{display:block;color:var(--accent);font-size:clamp(21px,3vw,29px);letter-spacing:.7px}.card time{display:inline-block;margin:10px auto 12px;padding:5px 14px;font-weight:700;background:#ffffff15;border-radius:30px}.card span{display:block;font-size:16px;line-height:1.5;white-space:pre-line}.card em{display:block;font-style:normal;font-size:13px;color:var(--accent);margin-top:14px;font-weight:700}.art{display:block;width:105px;margin:0 auto 9px;color:var(--accent)}.gear{transform-origin:78px 28px;animation:spin 14s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.star{position:absolute;pointer-events:none;color:var(--accent);animation:shine 3s ease-in-out infinite alternate}@keyframes shine{from{opacity:.15;transform:translateY(0)}to{opacity:.8;transform:translateY(-14px)}}.paused *{animation-play-state:paused!important}.foot{margin-top:14px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}table{border-collapse:collapse;width:100%}td,th{padding:12px;text-align:left;border-bottom:1px solid #dce8ef}th{background:#12354c;color:white}td:first-child{background:#e3f8f4;font-weight:650}footer{text-align:center;font-size:13px;color:#526b7b;margin:18px} [hidden]{display:none!important}\n@media(max-width:720px){.grid{grid-template-columns:1fr}.panel{padding:16px}header{padding:10px 3%}.brand{font-size:15px;gap:6px}header select{font-size:13px;padding:7px}main{margin:12px auto}.card{padding:16px 12px}.art{width:82px}.stage{height:65dvh;min-height:460px}.card span{font-size:15px}.bar{gap:8px}.bar button{padding:8px 10px}}\n\n:host{border-radius:16px;overflow:hidden;color-scheme:light}button:disabled{opacity:.55;cursor:wait}\nmain{margin:12px auto;padding-bottom:12px}#adminBack{margin-bottom:14px}.stage{height:clamp(480px,72dvh,830px)}\n@media(max-width:720px){.stage{height:68dvh}}.card h2{font-size:18px;margin-bottom:6px}\n</style><main id=\"app\"></main><dialog id=\"confirmBox\"><h2>Confirm changes</h2><p id=\"question\"></p><div class=\"row\"><button id=\"cancel\">Cancel</button><button id=\"yes\" class=\"primary\">Confirm</button></div></dialog>\n";
+const $=id=>shadow.getElementById(id),app=$('app'),box=$('confirmBox');
+$('cancel').onclick=()=>box.close();
+let data,page='',preview=false,frame,offset=0,epoch=0,timer=0,rev=-1,fetching=false,adminTimer=0;
+const auth=()=>currentUserType()==='ashok'&&isAshokAdminSession_();
+const active=()=>position.classList.contains('active');
+const menu=document.createElement('button');menu.className='admin-menu-item';menu.id='plantMenu';
+menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">⚙</span><span class="admin-menu-text"><span class="admin-menu-title">Plant Day Control</span><span class="admin-menu-desc">Maintenance, Holiday and Auto OFF</span></span><span class="admin-menu-arrow">›</span>';
+menu.onclick=()=>{if(auth()){showPage('pagePlantAdmin');request('plantDayRead')}};
+function request(action,payload){
+ if(!auth()||!root.classList.contains('active'))return;
+ const ticket=++epoch;
+ if(!payload)app.innerHTML='<p>Loading Plant Day Control…</p>';
+ else {app.inert=true;$('warn').textContent='Saving settings…'}
+ postSougataLetterRequest_(action,{adminName:'Ashok',authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY),payload:JSON.stringify(payload||{})},res=>{
+ if(ticket!==epoch||!root.classList.contains('active')||!auth())return;
+ app.inert=false;
+ if(!res||res.status!=='success'||!res.state){
+ if(!payload){app.innerHTML='<button id="return">← Admin Portal</button><p id="warn" role="alert"></p>';$('return').onclick=openAdminPortal}
+ $('warn').textContent=res?.message||'Unable to load Plant Day Control. Check the Apps Script deployment.';return}
+ data=res.state;offset=res.now-Date.now();
+ const today=new Date(res.now+19800000).toISOString().slice(0,10);
+ data.items=defaults.map((d,i)=>data.items[i]||{...d,date:today,end:today,time:'22:00',auto:false});
+ admin();if(payload)$('warn').textContent='Settings saved.';
+ });
+}
+const modes=['Maintenance','Holiday'],defaults=[{date:'',name:'',message:'Maintenance is scheduled for this day.\nFollow all safety procedures and look out for one another.'},{date:'',name:'',message:'Take time to rest and enjoy the day with your loved ones. Wishing you a joyful holiday!'}];
+const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+function stop(){cancelAnimationFrame(frame);preview=false}
+function admin(){page='admin';app.innerHTML='<div class="bar"><div><h1>Plant Day Control</h1><p>Switch on to display immediately. The plant date appears on the notice.</p></div><span class="pill" id="status"></span></div><div class="grid" id="forms"></div><div class="foot"><small>Only one notice can be active. All times are IST.</small></div><p id="warn" role="alert"></p>';
+let back=document.createElement('button');back.id='adminBack';back.textContent='← Admin Portal';back.onclick=()=>showPage('pageAdminPortal');app.prepend(back);
+data.items.forEach((d,i)=>{
+let f=document.createElement('form');f.className='panel';f.innerHTML='<div class="row"><h2>'+(i?'🎉 Holiday':'⚙️ Maintenance')+'</h2><label class="switch"><input type="checkbox" name="on"><span>OFF</span></label></div><label>Plant date<input type="date" name="date" required></label>'+(i?'<label>Holiday name<input name="titleText" maxlength="42"></label>':'')+'<label>Display message<textarea name="message" maxlength="180" required></textarea></label><label class="switch line"><input type="checkbox" name="auto">Auto OFF</label><div class="pair"><label>End date<input type="date" name="end" required></label><label>End time (IST)<input type="time" name="time" required></label></div><small class="last"></small><div class="row"><button type="button">Preview</button><button class="primary">Save settings</button></div><p role="alert"></p>';
+$('forms').append(f);let e=f.elements;for(let k of ['date','message','end','time'])e[k].value=d[k];if(i)e.titleText.value=d.name;e.on.checked=data.active===i;e.auto.checked=d.auto;
+function sync(){e.on.nextElementSibling.textContent=e.on.checked?'ON':'OFF';e.end.disabled=e.time.disabled=!e.auto.checked;f.querySelector('.pair').hidden=!e.auto.checked}
+sync();e.on.onchange=e.auto.onchange=sync;e.date.onchange=()=>e.end.value=e.date.value;
+f.querySelector('.last').textContent=d.updated?'Last saved · '+d.updated+' IST':'Sample settings';
+function values(){return {date:e.date.value,message:e.message.value.trim(),name:i?e.titleText.value.trim():'',auto:e.auto.checked,end:e.end.value,time:e.time.value}}
+f.querySelector('button').onclick=()=>{if(f.reportValidity())notice(i,values(),true)};
+f.onsubmit=ev=>{ev.preventDefault();let v=values(),on=e.on.checked;if(!v.message){f.querySelector('p').textContent='Enter a message.';return}if(on&&v.auto&&deadline(v)<=Date.now()+offset){f.querySelector('p').textContent='Choose a future Auto OFF time.';return}
+$('question').textContent=modes[i]+' will be '+(on?'ON immediately':'OFF')+'. '+(on&&data.active===1-i?'This will switch off '+modes[1-i]+'. ':'')+(on&&v.auto?'Auto OFF on '+fmt(v.end)+' at '+v.time+' IST.':'');
+$('yes').onclick=()=>{box.close();request('plantDaySave',{index:i,item:v,on,revision:data.revision})};box.showModal()}
+});statusText()}
+function statusText(){if($('status'))$('status').textContent=data.active<0?'Regular duty':modes[data.active]+' ON'}
+function deadline(v){return Date.parse(v.end+'T'+v.time+':00+05:30')}
+const icons=[
+'<g class="gear" fill="none" stroke="currentColor"><circle cx="78" cy="28" r="19" stroke-width="10" stroke-dasharray="6 6"/><circle cx="78" cy="28" r="13" stroke-width="6"/></g><path d="M12 65v-6a33 33 0 0 1 66 0v6" fill="#f2a11a" stroke="#ffde82" stroke-width="3"/><path d="M34 52l-2-29q13-6 25 0l-2 29" fill="#ffcd50" stroke="#ffe196" stroke-width="3"/><rect x="4" y="61" width="82" height="10" rx="5" fill="#ffdb75"/><path d="M21 54q1-10 7-14" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>',
+'<path d="M45 34C-8 25 34-13 50 30C70-12 105 25 55 34" stroke="#ffcf6c" stroke-width="7" fill="none"/><rect x="16" y="34" width="68" height="40" rx="5" fill="#48d7c5"/><rect x="10" y="29" width="80" height="14" rx="4" fill="#98ffee"/><path d="M50 29V74" stroke="#ffd469" stroke-width="12"/><path d="M8 4l3 8 8 3-8 3-3 8-3-8-5-3 5-3M92 2l3 7 6 3-6 3-3 7-3-7-6-3 6-3" fill="#fff1b1"/>'];
+function notice(i,d,p){
+stop();preview=p;page=p?'preview':'duty';
+if(p){$('adminBack').hidden=true;$('forms').hidden=true;app.querySelector('.bar').hidden=true;app.querySelector('.foot').hidden=true}
+else app.replaceChildren();
+let section=document.createElement('section');app.append(section);
+section.innerHTML='<div class="bar"><button id="back">← '+(p?'Back to settings':'Dashboard')+'</button><b>'+(p?'Admin preview':'Check Position and Confirm Duty')+'</b></div><div id="stage" class="stage '+(i?'holiday':'')+'"><button id="card" class="card"><svg class="art" viewBox="0 0 104 80" aria-hidden="true">'+icons[i]+'</svg><strong>'+(i?'HAPPY HOLIDAY':'MAINTENANCE DAY')+'</strong><time></time><h2></h2><span></span><em>'+(i?'Rest well. Return refreshed.':'Work safely. Go home safely.')+'</em></button></div><div class="foot"><small id="timer"></small><button id="pause"></button></div>';
+$('back').onclick=()=>{if(!p)return showPage('pageDashboard');stop();section.remove();$('adminBack').hidden=false;$('forms').hidden=false;app.querySelector('.bar').hidden=false;app.querySelector('.foot').hidden=false;page='admin'};
+let stage=$('stage'),card=$('card'),pause=$('pause');card.querySelector('time').textContent=fmt(d.date);card.querySelector('h2').textContent=d.name;card.querySelector('span').textContent=d.message;
+for(let n=0;n<27;n++){let star=document.createElement('i');star.className='star';star.textContent=i?'✦':'•';star.style.cssText='left:'+((n*37)%99)+'%;top:'+((n*67)%98)+'%;animation-delay:-'+n*.37+'s;font-size:'+(9+n%10)+'px';stage.insertBefore(star,card)}
+let x,y,vx=1,vy=1,last=performance.now(),paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toggle(){stage.classList.toggle('paused',paused);pause.textContent=paused?'▶ Resume':'Ⅱ Pause';card.setAttribute('aria-label',card.innerText+' · '+pause.textContent)}
+pause.onclick=card.onclick=()=>{paused=!paused;toggle()};toggle();
+function size(){stage.style.minHeight=(card.offsetHeight+110)+'px'}size();let w=stage.clientWidth;
+function move(t){if(stage.clientWidth!==w){size();w=stage.clientWidth}let a=Math.max(0,w-card.offsetWidth-24),b=Math.max(0,stage.clientHeight-card.offsetHeight-24);
+if(x===undefined){x=a*.5;y=b*.5}
+let dt=Math.min(.06,(t-last)/1000);last=t;
+if(!paused){x+=vx*dt*Math.min(53,a/3);y+=vy*dt*Math.min(32,b/4)}
+if(x>=a||x<=0)vx=x<=0?1:-1;if(y>=b||y<=0)vy=y<=0?1:-1;
+x=Math.max(0,Math.min(x,a));y=Math.max(0,Math.min(y,b));card.style.transform='translate('+(12+x)+'px,'+(12+y)+'px)';frame=requestAnimationFrame(move)}
+move(last);$('timer').textContent=p?'Preview only · No changes saved':d.auto?'Auto OFF · '+fmt(d.end)+' · '+d.time+' IST':'Tap the card to pause or resume.'}
+
+function clearNotice(){
+ clearTimeout(timer);rev=-1;position.classList.remove('plantOnly');
+ stop();host.hidden=true;app.replaceChildren();page='';
+}
+function restore(){
+ if(!active()||rev<0||fetching)return;
+ fetching=true;const ticket=epoch;
+ clearTimeout(timer);stop();app.innerHTML='<p>Loading the latest duty assignment…</p><button id="goHome">← Dashboard</button>';$('goHome').onclick=()=>showPage('pageDashboard');
+ refreshLatestDutyBoard(true).then(result=>{
+ if(ticket!==epoch||!active())return;
+ if(result==='ready'&&!$('card'))clearNotice();
+ else if(result!=='ready')throw Error('Please retry.');
+ }).catch(()=>{
+ if(ticket!==epoch||!active())return;
+ app.innerHTML='<p>Could not refresh duty. Check your connection.</p><button id="goHome">← Dashboard</button> <button id="retry">Retry</button>';
+ $('goHome').onclick=()=>showPage('pageDashboard');$('retry').onclick=restore;
+ }).finally(()=>{if(ticket===epoch)fetching=false})
+}
+function apply(v){
+ if(!v){restore();return}
+ if(rev===v.revision&&$('card'))return;
+ clearTimeout(timer);rev=v.revision;
+ position.prepend(host);position.classList.add('plantOnly');host.hidden=false;app.inert=false;
+ notice(v.active,v.item,false);
+ if(v.item.auto){
+ const due=Date.now()+Math.max(0,v.item.until-v.now);
+ const expire=()=>{let ms=due-Date.now();if(ms>0)timer=setTimeout(expire,Math.min(ms,86400000));else restore()};
+ timer=setTimeout(expire,Math.min(86400000,Math.max(50,due-Date.now())));
+ }
+}
+function route(id){
+ if(id==='pageAdminPortal'&&auth()){if(!menu.isConnected)grid.append(menu)}else if(!auth())menu.remove();
+ if(id==='pagePosition'&&rev>=0)return;
+ epoch++;fetching=false;if(box.open)box.close();clearNotice();clearInterval(adminTimer);app.inert=false;
+ if(id==='pagePlantAdmin'&&auth()){
+ root.append(host);host.hidden=false;
+ adminTimer=setInterval(()=>{
+ if(!auth()){showPage('pageDashboard');return}
+ if(page!=='admin'||!data||data.active<0)return;
+ const d=data.items[data.active];
+ if(d.auto&&Date.now()+offset>=d.until){
+ const form=$('forms').children[data.active];data.active=-1;form.elements.on.checked=false;form.elements.on.onchange();statusText();
+ }
+ },1000)}
+}
+window.r3Plant={apply,route,ticket:()=>epoch,busy:()=>fetching};
 })();
 
 </script>
