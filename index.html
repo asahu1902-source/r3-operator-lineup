@@ -10165,6 +10165,10 @@ table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-colum
 #content .badge.amber,.stats .ot-pending :is(b,small) {color:#8a3100}
 #content .badge.green {color:#005347}
 #content .badge.red {color:#8b172c}
+#roster select option {color:#112f43}
+#roster [data-status="Leave"],#roster [data-status="Weekly off"] {color:#bd1028}
+#roster [data-status="Available"] {color:#007239}
+#roster select,#roster option {-webkit-text-fill-color:currentColor}
 #content tr.selected,#content tr.selected td {background:transparent}
 #content tr.selected td:first-child {box-shadow:none}
 #content tr.selected {border-left:0}
@@ -10329,7 +10333,7 @@ function draw(){
     const event=events.find(e=>e.name===name);
     const chosen=selected.includes(name);
     const result=chosen?badge('Selected','green'):pending.includes(name)?badge('Pending','amber'):event?badge('Lapsed','red'):badge('Waiting','waiting');
-    const input='<select '+(state.source.availability[name]!=='Available'?'disabled ':'')+'aria-label="'+display(name)+' availability" data-name="'+name+'">'+states.map(v=>'<option'+(status(name)===v?' selected':'')+'>'+v+'</option>').join('')+'</select>';
+    const input='<select data-status="'+status(name)+'" '+(state.source.availability[name]!=='Available'?'disabled ':'')+'aria-label="'+display(name)+' availability" data-name="'+name+'">'+states.map(v=>'<option data-status="'+v+'"'+(status(name)===v?' selected':'')+'>'+v+'</option>').join('')+'</select>';
     return [index+1,'<b>'+display(name)+'</b>',input,result];
   });
   if(el('shift').value===''){
