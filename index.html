@@ -10718,14 +10718,30 @@ const active=()=>position.classList.contains('active');
 const menu=document.createElement('button');menu.className='admin-menu-item';menu.id='plantMenu';
 menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">⚙</span><span class="admin-menu-text"><span class="admin-menu-title">Plant Day Control</span><span class="admin-menu-desc">Maintenance, Holiday and Auto OFF</span></span><span class="admin-menu-arrow">›</span>';
 menu.onclick=()=>{if(auth()){showPage('pagePlantAdmin');request('plantDayRead')}};
+shadow.querySelector('style').textContent+=`
+#forms button[aria-busy="true"]{opacity:1;cursor:wait}
+#forms button[aria-busy="true"]::before{content:"";display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:plantSaveSpin .7s linear infinite}
+@keyframes plantSaveSpin{to{transform:rotate(360deg)}}
+`;
 function request(action,payload){
- if(!auth()||!root.classList.contains('active'))return;
+ if(!auth()||!root.classList.contains('active')||app.inert)return;
+ const save=payload && $('forms').children[payload.index].querySelector('button.primary');
+ if(save){
+   save.disabled=true;
+   save.setAttribute('aria-busy','true');
+   save.textContent='Saving…';
+ }
  const ticket=++epoch;
  if(!payload)app.innerHTML='<p>Loading Plant Day Control…</p>';
  else {app.inert=true;$('warn').textContent='Saving settings…'}
  postSougataLetterRequest_(action,{adminName:'Ashok',authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY),payload:JSON.stringify(payload||{})},res=>{
  if(ticket!==epoch||!root.classList.contains('active')||!auth())return;
  app.inert=false;
+ if(save){
+   save.disabled=false;
+   save.removeAttribute('aria-busy');
+   save.textContent='Save settings';
+ }
  if(!res||res.status!=='success'||!res.state){
  if(!payload){app.innerHTML='<button id="return">← Admin Portal</button><p id="warn" role="alert"></p>';$('return').onclick=openAdminPortal}
  $('warn').textContent=res?.message||'Unable to load Plant Day Control. Check the Apps Script deployment.';return}
