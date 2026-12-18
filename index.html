@@ -1455,6 +1455,8 @@
         </div>
 <div id="otSougataMenu" class="menu-item-btn" role="button" tabindex="0" style="display:none!important" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div class="menu-item-icon">⏱</div><div class="menu-item-info"><h4>OT Management</h4><p>Manage OT entries, rotation and reports</p></div></div>
 <div id="otMyMenu" class="menu-item-btn" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div class="menu-item-icon">⏱</div><div class="menu-item-info"><h4>My OT Status</h4><p>Priority, pending turns and overtime history</p></div></div>
+<div id="swapMyMenu" class="menu-item-btn" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div class="menu-item-icon">⇄</div><div class="menu-item-info"><h4>Shift Change</h4><p>Exchange shifts with Relay 1 or Relay 2</p></div></div>
+<div id="weeklyMyMenu" class="menu-item-btn" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div class="menu-item-icon">📅</div><div class="menu-item-info"><h4>OFF Day Change</h4><p>Exchange weekly OFF within Relay 3</p></div></div>
 <div id="btnMonthlyReport" class="menu-item-btn" onclick="openMenuAction('monthlyReport')">
           <div class="menu-item-icon">📊</div>
           <div class="menu-item-info">
@@ -5847,33 +5849,92 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
 
     function renderAdminPreviewSheet_(data) {
-      const status = document.getElementById('adminPreviewPublishStatus');
-      const message = document.getElementById('adminPreviewMessage');
-      const content = document.getElementById('adminPreviewContent');
-      if (status) status.textContent = 'Sheet status: ' + (data.publishStatus || '-');
-      if (message) message.textContent = '';
-      const columns = Array.isArray(data.columns) ? data.columns : [];
-      const rows = Array.isArray(data.rows) ? data.rows : [];
-      let html = '<div class="admin-preview-sheet">';
-      html += '<div class="admin-preview-sheet-title">' + escapeHtml(data.title || 'DISTRIBUTION LIST') + '</div>';
-      html += '<div class="admin-preview-sheet-date">' + escapeHtml(data.dateBanner || '-') + '</div>';
-      html += '<div class="admin-preview-data-wrap"><table class="admin-preview-data"><thead><tr>' + columns.map(value => '<th>' + escapeHtml(value || '') + '</th>').join('') + '</tr></thead><tbody>';
-      if (rows.length) {
-        html += rows.map(row => '<tr>' + columns.map((_, index) => '<td>' + escapeHtml((row && row[index]) || '-') + '</td>').join('') + '</tr>').join('');
-      } else {
-        html += '<tr><td colspan="' + Math.max(1, columns.length) + '">No position rows are available.</td></tr>';
+  const content=document.getElementById('adminPreviewContent');
+  document.getElementById('adminPreviewPublishStatus').textContent='Sheet status: '+(data.publishStatus||'-');
+  content.replaceChildren();
+  if(!Array.isArray(data.rows)||!data.rows.length){content.textContent='No position rows are available.';return}
+  let banner=String(data.dateBanner||'-').replace(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]+/i,'$1');
+  const date=banner.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  const key=date?date[3]+'-'+date[2].padStart(2,'0')+'-'+date[1].padStart(2,'0'):'';
+  const shift=typeof portalData!=='undefined' && portalData?.scheduleLookup?.[key]?.r3;
+  if(key&&!/R3 Shift/i.test(banner)&&/^[ABC]$/i.test(shift))banner+=' | R3 Shift: '+shift;
+  const s=data.summary||{};
+  const cell=(v,span=1,bg='#112e42',fg='#fff',left=false)=>({v:String(v??'').trim()||'-',span,bg,fg,left});
+  const label=(v,n)=>cell(v,n,'#00ffff','#000');
+  const rows=[
+    [cell(banner,6,'#d9edeb','#122d32')],
+    ['Position','Name','Due','Last Date','Day','Shf'].map(v=>cell(v,1,'#214959')),
+    ...data.rows.map(r=>[label(r[0]),cell(r[1],1,undefined,undefined,true),cell(r[2],1,undefined,'#ffff00'),cell(r[3]),cell(r[4],1,undefined,'#48bcff'),cell(r[5],1,undefined,'#24ff36')]),
+    [label('Available'),cell(s.available),label('Stand By',2),cell(s.standBy,2)],
+    ...[['OFF Day',s.offDay],['Leave',s.leave],['Info',s.info]].map(([k,v])=>[label(k),cell(v,5,undefined,undefined,true)])
+  ];
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const width=600,scale=3,x=[0,149,310,371,503,552,width];
+  const font=i=>'700 '+(i?14.5:16)+'px "Segoe UI",Arial,sans-serif';
+  let height=0;
+  rows.forEach((row,i)=>{
+    ctx.font=font(i);
+    let col=0,h=i===0?43:i===1?39:34;
+    for(const c of row){
+      c.x=x[col];col+=c.span;c.w=x[col]-c.x;c.lines=[];
+      for(const p of c.v.split(/\r?\n/)){
+        let line='';
+        for(const word of p.split(/\s+/)){
+          if(line&&ctx.measureText(line+' '+word).width>c.w-10){c.lines.push(line);line=''}
+          if(line)line+=' ';
+          for(const ch of word){
+            if(line&&ctx.measureText(line+ch).width>c.w-10){c.lines.push(line);line=''}
+            line+=ch;
+          }
+        }
+        c.lines.push(line);
       }
-      html += '</tbody></table></div>';
-      const summary = data.summary || {};
-      html += '<div class="admin-preview-summary">' + [
-        ['Available', summary.available], ['Stand By', summary.standBy], ['OFF Day', summary.offDay], ['Leave', summary.leave]
-      ].map(item => '<div class="admin-preview-summary-card"><span>' + escapeHtml(item[0]) + '</span><strong>' + escapeHtml(item[1] || '-') + '</strong></div>').join('') + '</div>';
-      if (summary.info) html += '<div class="admin-preview-info">' + escapeHtml(summary.info) + '</div>';
-      html += '<div class="admin-preview-updated">Refreshed: ' + escapeHtml(data.refreshedAt || '') + '</div></div>';
-      if (content) content.innerHTML = html;
+      h=Math.max(h,c.lines.length*19+12);
     }
+    row.y=height;row.h=h;height+=h;
+  });
+  canvas.width=width*scale;canvas.height=height*scale;
+  ctx.scale(scale,scale);ctx.textBaseline='middle';
+  ctx.fillStyle='#587283';ctx.fillRect(0,0,width,height);
+  rows.forEach((row,i)=>{
+    ctx.font=font(i);
+    for(const c of row){
+      ctx.fillStyle=c.bg;ctx.fillRect(c.x+1,row.y+1,c.w-1-(c.x+c.w===width?1:0),row.h-1-(i===rows.length-1?1:0));
+      ctx.fillStyle=c.fg;ctx.textAlign=c.left?'left':'center';
+      c.lines.forEach((line,j)=>ctx.fillText(line,c.x+(c.left?7:c.w/2),row.y+row.h/2+1+(j-(c.lines.length-1)/2)*19));
+    }
+  });
+  canvas.style.cssText='display:block;width:100%;height:auto;border-radius:10px';
+  const table=document.createElement('table');
+  table.innerHTML=rows.map(row=>'<tr>'+row.map(c=>'<td colspan="'+c.span+'">'+escapeHtml(c.v)+'</td>').join('')+'</tr>').join('');
+  canvas.append(table);
+  const bar=document.createElement('div');
+  bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px';
+  const feedback=document.createElement('div');
+  feedback.setAttribute('role','status');
+  for(const pdf of [true,false]){
+    const b=document.createElement('button'),title=pdf?'Download PDF':'Download as Image';
+    b.type='button';b.textContent=title;
+    b.style.cssText='flex:1 1 130px;padding:11px 4px;border:none;border-radius:8px;cursor:pointer;color:white!important;font:700 14px Arial;background:'+(pdf?'#123449':'#006b5e');
+    b.onclick=async()=>{
+      b.disabled=true;b.textContent='Preparing…';feedback.textContent='';
+      try{
+        const blob=pdf?await makeLetterPdfFromJpegs_([canvas],width,height):await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if(!blob)throw Error();
+        const a=document.createElement('a'),url=URL.createObjectURL(blob);
+        a.href=url;a.download='Relay3-Preview'+(key?'-'+key:'')+(pdf?'.pdf':'.png');
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }catch(err){feedback.textContent='Download failed. Please try again.'}
+      finally{b.disabled=false;b.textContent=title}
+    };
+    bar.append(b);
+  }
+  const stamp=document.createElement('div');stamp.className='admin-preview-updated';stamp.textContent='Refreshed: '+(data.refreshedAt||'-');
+  content.append(bar,feedback,canvas,stamp);
+}
 
-    function isRegisterReport(view) {
+
+function isRegisterReport(view) {
       return ['gap','shift','repeat'].includes(view);
     }
 
@@ -6590,6 +6651,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
       document.querySelectorAll('.screen-page').forEach(p => p.classList.remove('active'));
       const activeEl = document.getElementById(pageId);
       if (activeEl) activeEl.classList.add('active');
+      window.r3ExchangeRoute?.(pageId);window.r3WeeklyRoute?.(pageId);
 
       startChatPolling();
       if (pageId === 'pageDashboard') loadChatMessages();
@@ -6737,7 +6799,7 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     }
 
     let sougataAccessPollTimer_=null,sougataAccessPollBusy_=false,sougataLoginPromptSeq_=0;
-    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={plantDayRead:'r3-plant-day',plantDaySave:'r3-plant-day',relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
+    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={r3Weekly:'r3-weekly',r3Exchange:'r3-shift-exchange',plantDayRead:'r3-plant-day',plantDaySave:'r3-plant-day',relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
     function letterPadDraftRole_(){if(isAshokAdminSession_())return'admin';if(isSougataLetterSession_())return'sougata';return''}
     function letterPadDraftLocalKey_(role){return'r3_letter_pad_body_draft_v1_'+role}
     function sanitizeLetterPadDraftHtml_(html){const box=document.createElement('template');box.innerHTML=String(html||'');box.content.querySelectorAll('script,iframe,object,embed,form,input,button,link,meta').forEach(n=>n.remove());box.content.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)}));return box.innerHTML}
@@ -10904,18 +10966,393 @@ window.r3Plant={apply,route,ticket:()=>epoch,busy:()=>fetching};
 })();
 
 </script>
-</body>
-</html>
+<script>
+(()=>{
+ const page=document.createElement('div');page.className='screen-page';page.id='pageShiftExchange';
+ const host=document.createElement('div');document.body.append(page,host);host.style.cssText='width:100%;max-width:1040px;min-width:0';
+ const root=host.attachShadow({mode:'open'}),$=id=>root.getElementById(id);
+ root.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;color:#123047;background:#eff5f5;font:15px/1.45 \"Segoe UI\",Arial,sans-serif}header{background:#0e2b40;color:white}nav,main{max-width:1040px;margin:auto;padding:20px}nav,.row,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row,nav{justify-content:space-between}nav{padding-block:15px}.brand{font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px}.logo{background:#74e5d0;color:#073346;border-radius:10px;padding:6px 9px}.tabs{background:#203e52;padding:4px;border-radius:12px;gap:3px}button,input,select{font:inherit;border-radius:9px;padding:11px;border:1px solid #c5d6da;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:700;padding:10px 15px}button:hover{filter:brightness(.95)}.tabs button{background:transparent;color:#d8e8ef;border:none}.tabs .active{background:white;color:#113248}h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px}h2{font-size:20px;letter-spacing:-.4px}small,.muted{color:#506b7a;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;margin-top:19px;align-items:start}section,dialog{background:white;border:1px solid #d4e1e3;border-radius:18px;padding:21px;box-shadow:0 4px 18px #11334706}label{display:block;font-weight:650;font-size:14px;margin-top:14px}input,select{width:100%;display:block;font-weight:500;font-size:16px;margin-top:5px;height:46px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.primary{background:#006e60;color:white;border-color:#006e60}.danger{color:#a52c38}.wide{width:100%;margin-top:18px;padding:13px}.exchange{background:#102f45;color:white;border-radius:13px;padding:15px;margin-top:18px}.exchange small{color:#c4dce8}.exchange .pair{grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:10px}.exchange b{display:block;overflow-wrap:anywhere}.shift{font-size:22px;letter-spacing:1px;color:#83efdb}.tag{display:inline-block;padding:4px 9px;border-radius:7px;font-weight:750;color:#086452;background:#def7ef;font-size:13px}.Pending{background:#fff2cc;color:#865000}.Rejected{background:#ffe5e7;color:#a52c38}.Withdrawn{color:#475d6c;background:#edf1f4}.entry{padding:16px 0;border-top:1px solid #dce6e8;margin-top:12px}.entry:last-child{padding-bottom:0}.entry p{margin:5px 0;overflow-wrap:anywhere}.actions{margin-top:13px}.actions button{flex:auto}.new{color:#007263;font-weight:bold;font-size:13px}.notice{background:#dff5ee;border-radius:10px;padding:12px;margin-top:12px;color:#105647}.count{background:#bc3742;color:white;border-radius:20px;padding:1px 6px;font-size:13px}dialog{width:min(420px,94vw);color:inherit;padding:24px}dialog::backdrop{background:#071e31a6}dialog p{margin:13px 0;white-space:pre-line;overflow-wrap:anywhere}footer{margin:20px 0;color:#516b79;font-size:13px}.filters select,.filters input{width:100%;font-size:14px}.filters{margin:10px 0}.filters .pair{gap:7px}.link{background:none;border:none;color:#00695e;padding:5px}button:focus-visible{outline:3px solid #23b8ad}\n@media(max-width:770px){.grid{grid-template-columns:1fr}main,nav{padding:14px}section{padding:16px}.tabs{width:100%}.tabs button{flex:1}.grid{margin-top:12px}.pair{gap:7px}input,select{padding:8px}}\n@media print{header,footer,form,.filters,button,.noPrint,.actions{display:none!important}.grid{display:block}.entry{break-inside:avoid}section{border:none}}\n\n#roster{margin-top:16px}#rosterList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 22px}\n.person{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #dee8ed}\n.person b{flex:1;overflow-wrap:anywhere}.person button{padding:8px;font-size:14px}\n#addPerson{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}#addPerson label{flex:1 1 130px}\n#addPerson label:nth-child(2){flex:3 1 195px}#addPerson button{height:46px}\n#rosterMsg{font-weight:600;margin-bottom:10px;overflow-wrap:anywhere}#exchange b{min-width:0}\n@media print{#roster{display:none}}\n[hidden]{display:none!important}main{padding:12px 3px}button:disabled{opacity:.6;cursor:default}#progress{position:fixed;top:40%;left:50%;transform:translateX(-50%);color:white;background:#0e2b40;padding:16px;border-radius:12px;z-index:99999}#progress:before{content:\"\";display:inline-block;border:2px solid white;border-right-color:transparent;width:13px;height:13px;border-radius:50%;animation:scspin .7s linear infinite;margin-right:8px}@keyframes scspin{to{transform:rotate(360deg)}} </style><div id=\"progress\" role=\"status\" hidden></div><main><div class=\"row\"><button id=\"back\"></button><button id=\"refresh\">↻ Refresh</button></div><div class=\"row\"><div><h1 id=\"heading\"></h1><p id=\"intro\" class=\"muted\"></p></div><button hidden class=\"primary\" id=\"manage\">Manage Operators</button></div>\n<section id=\"roster\" hidden>\n<div class=\"row\"><h2>Manage Operators</h2><button class=\"link\" id=\"closeRoster\">Close ×</button></div>\n<p class=\"muted\">Resigned operators stay in past records. Only active names appear in new requests.</p>\n<form id=\"addPerson\"><label>Relay<select id=\"group\"><option value=\"1\">Relay 1</option><option value=\"2\">Relay 2</option></select></label>\n<label>Operator name<input id=\"person\" maxlength=\"55\" placeholder=\"Enter full name\" required></label><button class=\"primary\">+ Add operator</button></form>\n<div role=\"status\" id=\"rosterMsg\"></div><div class=\"row\"><h2 id=\"total\"></h2><label style=\"margin:0 0 10px\"><select id=\"view\" aria-label=\"Operator status\"><option>Active</option><option>Resigned</option></select></label></div>\n<div id=\"rosterList\"></div></section>\n<div class=\"grid\"><form id=\"entry\"><section><div class=\"row\"><h2>New shift change</h2><span class=\"tag\">Relay 3</span></div>\n<label>Operator<select id=\"who\"></select></label>\n<div class=\"pair\"><label>Duty date<input type=\"date\" required id=\"date\" ></label><label>Exchange relay<select id=\"relay\"><option value=\"1\">Relay 1</option><option value=\"2\">Relay 2</option></select></label></div>\n<label>Exchange operator<select id=\"partner\"></select></label>\n<div class=\"exchange\" id=\"exchange\"></div>\n<label>Remarks <small>(optional)</small><input id=\"note\" maxlength=\"150\" placeholder=\"Reason for the change\"></label>\n<button class=\"primary wide\" id=\"submitBtn\">Submit shift change</button></section></form>\n<section id=\"history\"></section></div>\n</main><dialog id=\"modal\" aria-labelledby=\"title\"><h2 id=\"title\"></h2><p id=\"bodyText\"></p><div class=\"actions\" id=\"buttons\"></div></dialog>\n";
+ const panel=root.querySelector('main');panel.hidden=true;
+ const menu=document.createElement('button');
+ menu.className='admin-menu-item';
+ menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">⇄</span><span class="admin-menu-text"><span class="admin-menu-title">Shift Change Management</span><span class="admin-menu-desc">Approve requests, manage operators and review history</span></span><span class="admin-menu-arrow">›</span>';
+ document.getElementById('adminMenuGrid').append(menu);
+ menu.onclick=()=>openPage(true);
+ document.getElementById('swapMyMenu').onclick=()=>openPage(false);
+ const team='Ashok Goutam Kamal Koushik Prakash Rintu Santu Sougata Sudhansu Tarun'.split(' ');
+ let admin=false,actor='',schedule={},rows=[],partners=[[],[],[]],retired=[[],[],[]],filter='',from='',to='',monthValue='',generation=0,busy=false,polling=false;
+ const options=a=>a.map(v=>'<option>'+esc(v)+'</option>').join(''),fmt=d=>d.split('-').reverse().join('/'),esc=s=>escapeHtml(String(s));
+ const auth=()=>isAshokAdminSession_()&&currentUserType()==='ashok';
+ const visible=()=>page.classList.contains('active');
+ const dashboard=()=>!!document.querySelector('.screen-page.active[id^=pageAdmin]');
+ const seen=new Set(),pending=new Set();
+ function rpc(op,input={},asAdmin=admin){
+  return new Promise((resolve,reject)=>{
+   if(asAdmin&&!auth())return reject(Error('Please sign in as Admin.'));
+   postSougataLetterRequest_('r3Exchange',{scope:asAdmin?'admin':'operator',op,name:currentUserType(),adminName:asAdmin?'Ashok':'',authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY)||'',payload:JSON.stringify(input)},res=>{
+    if(res?.status==='success')resolve(res);
+    else reject(Error(res?.message||'Unable to load shift changes.'));
+   })
+  })
+ }
+ function route(id){
+  generation++;$('modal').close();panel.hidden=id!=='pageShiftExchange';
+  if(panel.hidden){$('progress').hidden=true;busy=false;panel.inert=false;rows=[];$('history').replaceChildren();$('roster').hidden=true;$('rosterList').replaceChildren();$('note').value=''}
+  if(id==='pageAdminPortal')setTimeout(poll,200);
+  if(id==='pageLogin'){seen.clear();pending.clear()}
+ }
+ window.r3ExchangeRoute=route;
+ function openPage(v){
+  if(v&&!auth())return;
+  admin=v;actor=team.find(n=>n.toLowerCase()===currentUserType().replace(/[^a-z]/g,'').replace(/^skkamal$/,'kamal'));
+  if(!actor)return showCustomAlert('Select a Relay 3 operator first.');
+  showPage('pageShiftExchange');if(!visible())return;
+  filter=from=to=monthValue='';$('who').innerHTML=options(team);$('who').value=actor;$('who').disabled=!admin;
+  $('relay').value='1';$('manage').hidden=!admin;$('roster').hidden=true;
+  $('submitBtn').textContent=admin?'Save as approved':'Submit shift change';
+  $('back').textContent=admin?'← Admin Portal':'← Dashboard';
+  $('entry').hidden=true;$('history').hidden=true;render();save('read',{},true)
+ }
+ $('back').onclick=()=>showPage(admin?'pageAdminPortal':'pageDashboard');
+ $('refresh').onclick=()=>save('read',{},$('entry').hidden);
+ $('manage').onclick=$('closeRoster').onclick=manageRoster;
+ function current(){
+  const d=$('date').value,r=$('relay').value,day=schedule[d]||[];
+  return {name:$('who').value,d,r,other:$('partner').value,note:$('note').value.trim(),a:day[0]||'',b:day[r]||''}
+ }
+ function preview(){
+  const x=current(),valid=x.a&&x.b&&x.a!==x.b;
+  $('submitBtn').disabled=!valid||!x.other;
+  $('exchange').innerHTML=!valid?'No matching shift schedule. Check the date or refresh.':!x.other?'Relay 3 · '+x.a+' → Relay '+x.r+' · '+x.b+'<br>Choose an exchange operator.':
+  '<small>Shift exchange · '+fmt(x.d)+'</small><div class="pair"><div><b>'+esc(x.name)+'</b><div class="shift">'+x.a+' → '+x.b+'</div><small>Relay 3</small></div><span>⇄</span><div style="text-align:right"><b>'+esc(x.other)+'</b><div class="shift">'+x.b+' → '+x.a+'</div><small>Relay '+x.r+'</small></div></div>'
+ }
+ function partnerList(){
+  const list=partners[$('relay').value];$('partner').innerHTML='<option value="">'+(list.length?'Choose operator':'No active operators')+'</option>'+options(list);$('partner').required=true;preview()
+ }
+ $('relay').onchange=partnerList;['date','partner','who'].forEach(k=>$(k).onchange=preview);
+ function manageRoster(){
+ if(!admin)return;
+ $('roster').hidden=!$('roster').hidden;
+ if(!$('roster').hidden){$('group').value=$('relay').value;resetGroup()}
+}
+function resetGroup(){$('view').value='Active';$('person').value='';paint('')}
+function paint(msg){
+ const r=$('group').value,active=$('view').value==='Active',names=active?partners[r]:retired[r];
+ $('rosterMsg').textContent=msg;
+ $('total').textContent='Relay '+r+' · '+names.length+' '+$('view').value;
+ $('rosterList').replaceChildren();
+ for(const name of names){
+ const line=document.createElement('div'),b=document.createElement('b'),action=document.createElement('button');
+ line.className='person';b.textContent=name;action.textContent=active?'Mark resigned':'Restore';action.className=active?'danger':'primary';
+ action.onclick=()=>popup(active?'Mark as resigned?':'Restore operator?',name+' · Relay '+r+(active?' — Remove from new requests and keep existing records?':' — Add back to both dropdowns?'),[['Cancel'],['Confirm',()=>{
+ if(!admin||!names.includes(name))return;
+ save(active?'resign':'restore',{r,other:name});
+ },'primary']]);
+ line.append(b,action);$('rosterList').append(line)
+ }
+ if(!names.length)$('rosterList').textContent='No '+$('view').value.toLowerCase()+' operators.';
+}
+$('group').onchange=resetGroup;$('view').onchange=()=>paint('');
+$('addPerson').onsubmit=e=>{
+ e.preventDefault();if(!admin)return;
+ const name=$('person').value.trim().replace(/\s+/g,' '),r=$('group').value;
+ if(!name)return paint('Enter a valid name.');
+ const same=n=>n.toLowerCase()===name.toLowerCase();
+ if(partners[r].some(same))return paint('This name is already active in Relay '+r+'.');
+ if(retired[r].some(same)){$('view').value='Resigned';return paint('This name is in Resigned. Use Restore to reactivate it.')}
+ save('add',{r,other:name});
+};
+function popup(title,text,actions){
+ $('modal').close();$('title').textContent=title;$('bodyText').textContent=text;$('buttons').replaceChildren();
+ for(const [label,fn,cls] of actions){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=()=>{$('modal').close();if(fn)fn()};$('buttons').append(b)}
+ $('modal').showModal()
+}
+const details=x=>fmt(x.d)+'\n'+x.name+' (Relay 3)   '+esc(x.a)+' → '+esc(x.b)+'\n'+x.other+' (Relay '+esc(x.r)+')   '+esc(x.b)+' → '+x.a+(x.note?'\n'+x.note:'');
+function render(){
+ const count=rows.filter(x=>x.status==='Pending').length;
+
+ $('heading').textContent=admin?'Shift Change Management':'Shift Change';
+ $('intro').textContent=admin?'Ashok · Supervisor · '+count+' pending':actor+' · Operator portal';
+ let list=rows.filter(x=>admin?(!filter||x.name===filter)&&(!from||x.d>=from)&&(!to||x.d<=to):x.name===actor);
+ $('history').innerHTML='<div class="row"><h2>'+(admin?'All shift changes':'My shift changes')+'</h2><small>Newest entry first</small></div>'+
+ (admin?'<div class="filters"><div class="pair"><select aria-label="Operator filter" id="filter"><option value="">All operators</option>'+options(team)+'</select><button id="pdf">Download PDF</button></div><label>Month<input type="month" id="month"></label><div class="pair"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label></div><button class="link" id="clear">Clear filters</button></div>':'')+
+ (list.map(x=>'<article class="entry"><div class="row"><b>'+esc(fmt(x.d))+' · '+esc(x.name)+'</b><span class="tag '+esc(x.status)+'">'+esc(x.status)+'</span></div><p><b>'+esc(x.a)+' → '+esc(x.b)+'</b> &nbsp; '+esc(x.other)+' · Relay '+esc(x.r)+'</p><small>Entry #'+x.id+' · '+esc(x.created)+' IST'+(x.note?' · '+esc(x.note):'')+'</small>'+
+ (x.status==='Approved'?'<div class="notice"><b>OT status · Shift Change</b><br>Turn lapses only if due on this date.</div>':x.status==='Pending'?'<div class="actions">'+(admin?'<button class="danger" data-choice="Rejected" data-id="'+x.id+'">Reject</button><button class="primary" data-choice="Approved" data-id="'+x.id+'">Approve</button>':'<button class="danger" data-choice="Withdrawn" data-id="'+x.id+'">Withdraw</button>')+'</div>':'')+'</article>').join('')||'<p class="muted">No matching entries.</p>');
+ $('history').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>decide(Number(b.dataset.id),b.dataset.choice));
+ if(admin){
+ $('pdf').onclick=()=>pdf(list,$('pdf'));
+ $('clear').onclick=()=>{filter=from=to=monthValue='';render()};
+ $('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;render()};
+ $('from').value=from;$('to').value=to;$('month').value=monthValue;
+ $('from').onchange=e=>{from=e.target.value;monthValue='';render()};
+ $('to').onchange=e=>{to=e.target.value;monthValue='';render()};
+ $('month').onchange=e=>{monthValue=e.target.value;from=monthValue?monthValue+'-01':'';to=monthValue?monthValue+'-'+new Date(Date.UTC(+monthValue.slice(0,4),+monthValue.slice(5),0)).getUTCDate():'';render()}
+ }
+}
+
+ async function save(op,x,initial=false){
+  if(busy)return;
+  const ticket=generation,user=currentUserType(),other=$('partner').value;
+  busy=true;$('progress').hidden=false;$('progress').textContent=op==='read'?'Loading shifts…':'Saving…';
+  panel.inert=true;
+  try{
+   const res=await rpc(op,x);
+   if(ticket!==generation||user!==currentUserType()||!visible()||(admin&&!auth()))return;
+   partners=res.partners;retired=res.retired;rows=res.rows;
+   if(res.schedule)schedule=res.schedule;
+   if(initial)$('date').value=res.today;
+   $('entry').hidden=$('history').hidden=false;
+   partnerList();if(!initial&&op!=='apply'&&partners[$('relay').value].includes(other))$('partner').value=other;
+   if(op==='apply')$('note').value='';
+   preview();render();
+   if(['add','resign','restore'].includes(op)){
+    if(op==='add'){$('person').value='';$('view').value='Active'}
+    paint(x.other+({add:' added.',resign:' marked as resigned.',restore:' restored.'}[op]));
+   }
+   if(res.changed){
+    if(!admin)share(res.changed,res.phone);
+    else popup('Shift change '+res.changed.status.toLowerCase(),details(res.changed),[['Close']])
+   }
+  }catch(err){if(ticket===generation)popup('Shift change',err.message,[['Close'],['Refresh',()=>$('refresh').click(),'primary']])}
+  finally{if(ticket===generation){panel.inert=false;busy=false;$('progress').hidden=true}}
+ }
+ function share(x,contact){
+  const title=x.status==='Withdrawn'?'Shift change withdrawn':'Shift change requested';
+  let number=String(contact||'').replace(/\D/g,'');if(number.length===10)number='91'+number;
+  const msg=title+' #'+x.id+'\n'+details(x),actions=[['Close']];
+  if(/^\d{11,15}$/.test(number))actions.push(['Send to Supervisor',()=>window.open('https://wa.me/'+number+'?text='+encodeURIComponent(msg),'_blank','noopener'),'primary']);
+  popup(title,details(x)+(actions.length===1?'\nSupervisor contact unavailable. Please notify directly.':''),actions)
+ }
+ function decide(id,status){
+  const x=rows.find(t=>t.id===id);if(!x||x.status!=='Pending')return;
+  const op={Approved:'approve',Rejected:'reject',Withdrawn:'withdraw'}[status];
+  popup(op[0].toUpperCase()+op.slice(1)+' shift change?',details(x),[['Cancel'],['Confirm',()=>save(op,{id}),'primary']])
+ }
+ $('entry').onsubmit=e=>{
+  e.preventDefault();const x=current();
+  popup(admin?'Save as approved?':'Submit for supervisor approval?',details(x),[['Cancel'],['Confirm',()=>save('apply',x),'primary']])
+ };
+ async function pdf(list,b){
+  if(!list.length)return popup('Shift history','No matching entries.',[['Close']]);
+  const ticket=generation;b.disabled=true;b.textContent='Preparing…';
+  try{
+   await loadSubmittedDutyPdfLibraries_();if(ticket!==generation||!auth())return;
+   const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+   doc.setFontSize(16);doc.text('Relay 3 | Shift change history',12,14);
+   doc.setFontSize(11);doc.text((filter||'All operators')+'   |   '+(from?fmt(from):'Start')+' to '+(to?fmt(to):'Latest')+'   |   Newest entry first',12,22);
+   doc.autoTable({startY:27,head:[['ID','Submitted (IST)','Duty date','Operator','Shift','Relay','Exchange operator','Status','Remarks']],body:list.map(x=>[x.id,x.created,fmt(x.d),x.name,x.a+' to '+x.b,x.r,x.other,x.status,x.note]),styles:{fontStyle:'bold',fontSize:10},headStyles:{fillColor:[15,77,83]}});
+   doc.save('Relay3-Shift-History.pdf')
+  }catch(e){popup('PDF unavailable','Please check your connection and retry.',[['Close']])}
+  finally{b.disabled=false;b.textContent='Download PDF'}
+ }
+ async function poll(){
+  if(polling||busy||window.r3WeeklyBusy?.()||document.hidden||!auth()||!(dashboard()||visible()&&admin||document.getElementById('pageWeeklyExchange')?.classList.contains('active'))||document.querySelector('dialog[open]')||$('modal').open)return;
+  const ticket=generation;polling=true;
+  try{
+   const res=await rpc('poll',{},true);
+   if(ticket!==generation||!auth()||busy||document.hidden||$('modal').open)return;
+   const events=res.events;
+   menu.querySelector('.admin-menu-desc').textContent=events.filter(x=>x.status==='Pending').length+' pending · Operators and history';
+   const x=events.find(t=>t.status==='Pending'?!seen.has(t.id):pending.has(t.id));
+   if(!x){await window.r3WeeklyAlert?.(res.offEvents||[]);return}
+   if(visible()&&!rows.some(t=>t.id===x.id&&t.status===x.status)){await save('read',{});if(!rows.some(t=>t.id===x.id&&t.status===x.status))return}
+   if(ticket!==generation||$('modal').open||busy||!auth())return;
+   if(x.status==='Withdrawn'){pending.delete(x.id);popup(x.name+' withdrew a shift change',details(x),[['Close']]);return}
+   seen.add(x.id);pending.add(x.id);
+   const respond=async op=>{
+    if(visible())return decide(x.id,op==='approve'?'Approved':'Rejected');
+    popup(op==='approve'?'Approve shift change?':'Reject shift change?',details(x),[['Cancel'],['Confirm',async()=>{
+     popup('Saving…','Please wait.',[]);
+     try{await rpc(op,{id:x.id},true);if(ticket===generation)popup('Shift change '+(op==='approve'?'approved':'rejected'),details(x),[['Close']])}
+     catch(e){if(ticket===generation)popup('Shift change',e.message,[['Close']])}
+    },'primary']])
+   };
+   popup(x.name+' requested a shift change',details(x),[['Later'],['Reject',()=>respond('reject'),'danger'],['Approve',()=>respond('approve'),'primary']])
+  }catch(e){menu.querySelector('.admin-menu-desc').textContent='Alerts unavailable · Open to refresh'}
+  finally{polling=false}
+ }
+ setInterval(poll,30000);document.addEventListener('visibilitychange',poll);
+})();
+
+</script>
+<script>
+(()=>{
+ const page=document.createElement('div');page.className='screen-page';page.id='pageWeeklyExchange';
+ const host=document.createElement('div');document.body.append(page,host);host.style.cssText='width:100%;max-width:1040px;min-width:0';
+ const root=host.attachShadow({mode:'open'}),$=id=>root.getElementById(id);
+ root.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;color:#123047;background:#eff5f5;font:15px/1.45 \"Segoe UI\",Arial,sans-serif}header{background:#0e2b40;color:white}nav,main{max-width:1040px;margin:auto;padding:20px}nav,.row,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row,nav{justify-content:space-between}nav{padding-block:15px}.brand{font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px}.logo{background:#74e5d0;color:#073346;border-radius:10px;padding:6px 9px}.tabs{background:#203e52;padding:4px;border-radius:12px;gap:3px}button,input,select{font:inherit;border-radius:9px;padding:11px;border:1px solid #c5d6da;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:700;padding:10px 15px}button:hover{filter:brightness(.95)}.tabs button{background:transparent;color:#d8e8ef;border:none}.tabs .active{background:white;color:#113248}h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px}h2{font-size:20px;letter-spacing:-.4px}small,.muted{color:#506b7a;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;margin-top:19px;align-items:start}section,dialog{background:white;border:1px solid #d4e1e3;border-radius:18px;padding:21px;box-shadow:0 4px 18px #11334706}label{display:block;font-weight:650;font-size:14px;margin-top:14px}input,select{width:100%;display:block;font-weight:500;font-size:16px;margin-top:5px;height:46px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.primary{background:#006e60;color:white;border-color:#006e60}.danger{color:#a52c38}.wide{width:100%;margin-top:18px;padding:13px}.exchange{background:#102f45;color:white;border-radius:13px;padding:15px;margin-top:18px}.exchange small{color:#c4dce8}.exchange .pair{grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:10px}.exchange b{display:block;overflow-wrap:anywhere}.shift{font-size:22px;letter-spacing:1px;color:#83efdb}.tag{display:inline-block;padding:4px 9px;border-radius:7px;font-weight:750;color:#086452;background:#def7ef;font-size:13px}.Pending{background:#fff2cc;color:#865000}.Rejected{background:#ffe5e7;color:#a52c38}.Withdrawn{color:#475d6c;background:#edf1f4}.entry{padding:16px 0;border-top:1px solid #dce6e8;margin-top:12px}.entry:last-child{padding-bottom:0}.entry p{margin:5px 0;overflow-wrap:anywhere}.actions{margin-top:13px}.actions button{flex:auto}.new{color:#007263;font-weight:bold;font-size:13px}.notice{background:#dff5ee;border-radius:10px;padding:12px;margin-top:12px;color:#105647}.count{background:#bc3742;color:white;border-radius:20px;padding:1px 6px;font-size:13px}dialog{width:min(420px,94vw);color:inherit;padding:24px}dialog::backdrop{background:#071e31a6}dialog p{margin:13px 0;white-space:pre-line;overflow-wrap:anywhere}footer{margin:20px 0;color:#516b79;font-size:13px}.filters select,.filters input{width:100%;font-size:14px}.filters{margin:10px 0}.filters .pair{gap:7px}.link{background:none;border:none;color:#00695e;padding:5px}button:focus-visible{outline:3px solid #23b8ad}\n@media(max-width:770px){.grid{grid-template-columns:1fr}main,nav{padding:14px}section{padding:16px}.tabs{width:100%}.tabs button{flex:1}.grid{margin-top:12px}.pair{gap:7px}input,select{padding:8px}}\n@media print{header,footer,form,.filters,button,.noPrint,.actions{display:none!important}.grid{display:block}.entry{break-inside:avoid}section{border:none}}\n\n#roster{margin-top:16px}#rosterList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 22px}\n.person{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #dee8ed}\n.person b{flex:1;overflow-wrap:anywhere}.person button{padding:8px;font-size:14px}\n#addPerson{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}#addPerson label{flex:1 1 130px}\n#addPerson label:nth-child(2){flex:3 1 195px}#addPerson button{height:46px}\n#rosterMsg{font-weight:600;margin-bottom:10px;overflow-wrap:anywhere}#exchange b{min-width:0}\n@media print{#roster{display:none}}\n[hidden]{display:none!important}main{padding:12px 3px}button:disabled{opacity:.6;cursor:default}#progress{position:fixed;top:40%;left:50%;transform:translateX(-50%);color:white;background:#0e2b40;padding:16px;border-radius:12px;z-index:99999}#progress:before{content:\"\";display:inline-block;border:2px solid white;border-right-color:transparent;width:13px;height:13px;border-radius:50%;animation:scspin .7s linear infinite;margin-right:8px}@keyframes scspin{to{transform:rotate(360deg)}} #exchange{white-space:pre-line;font-weight:650}#week{font-weight:750;color:#00685e;margin:8px 0} #original{font-weight:650;margin-top:8px} dialog{max-height:90dvh;overflow:auto} .entry{overflow-wrap:anywhere}</style><div id=\"progress\" role=\"status\" hidden></div><main><div class=\"row\"><button id=\"back\"></button><button id=\"refresh\">↻ Refresh</button></div>\n<h1 id=\"heading\"></h1><p id=\"intro\" class=\"muted\"></p>\n<div class=\"grid\"><form id=\"entry\"><section><div class=\"row\"><h2>Exchange weekly OFF</h2><span class=\"tag\">Relay 3</span></div>\n<label>Operator<select id=\"who\"></select></label><label>Choose any date in the week<input id=\"date\" type=\"date\" required></label>\n<div id=\"week\"></div><div id=\"original\"></div>\n<label>Exchange with<select id=\"partner\" required></select></label>\n<div class=\"exchange\" aria-live=\"polite\" id=\"exchange\"></div>\n<label>Remarks <small>(optional)</small><input id=\"note\" maxlength=\"150\" placeholder=\"Reason for the exchange\"></label>\n<button class=\"primary wide\" id=\"submitBtn\"></button><p class=\"muted\" style=\"margin-top:12px\">One exchange per operator each Monday–Sunday week. Supervisor approval is required.</p>\n</section></form><section id=\"history\"></section></div></main>\n<dialog id=\"modal\" aria-labelledby=\"title\"><h2 id=\"title\"></h2><p id=\"bodyText\"></p><div class=\"actions\" id=\"buttons\"></div></dialog>";
+ const panel=root.querySelector('main');panel.hidden=true;
+ const menu=document.createElement('button');
+ menu.className='admin-menu-item';
+ menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">⇄</span><span class="admin-menu-text"><span class="admin-menu-title">OFF Day Change · Requests</span><span class="admin-menu-desc">Relay 3 weekly exchanges and history</span></span><span class="admin-menu-arrow">›</span>';
+ document.getElementById('adminMenuGrid').append(menu);
+ menu.onclick=()=>openPage(true);
+ document.getElementById('weeklyMyMenu').onclick=()=>openPage(false);
+ const team='Ashok Goutam Kamal Koushik Prakash Rintu Santu Sougata Sudhansu Tarun'.split(' ');
+ let admin=false,actor='',days={},rows=[],filter='',from='',to='',monthValue='',generation=0,busy=false,polling=false;
+ const options=a=>a.map(v=>'<option>'+esc(v)+'</option>').join(''),fmt=d=>d.split('-').reverse().join('/'),esc=s=>escapeHtml(String(s));
+ const auth=()=>isAshokAdminSession_()&&currentUserType()==='ashok';
+ const visible=()=>page.classList.contains('active');
+ const dashboard=()=>!!document.querySelector('.screen-page.active[id^=pageAdmin]');
+ const seen=new Set(),pending=new Set();
+ function rpc(op,input={},asAdmin=admin){
+  return new Promise((resolve,reject)=>{
+   if(asAdmin&&!auth())return reject(Error('Please sign in as Admin.'));
+   postSougataLetterRequest_('r3Weekly',{scope:asAdmin?'admin':'operator',op,name:currentUserType(),adminName:asAdmin?'Ashok':'',authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY)||'',payload:JSON.stringify(input)},res=>{
+    if(res?.status==='success')resolve(res);
+    else reject(Error(res?.message||'Unable to load OFF day changes.'));
+   })
+  })
+ }
+ function route(id){
+  generation++;$('modal').close();panel.hidden=id!=='pageWeeklyExchange';
+  if(panel.hidden){$('progress').hidden=true;busy=false;panel.inert=false;rows=[];$('history').replaceChildren();$('note').value=''}
+  
+  if(id==='pageLogin'){seen.clear();pending.clear()}
+ }
+ window.r3WeeklyRoute=route;
+ function openPage(v){
+  if(v&&!auth())return;
+  admin=v;actor=team.find(n=>n.toLowerCase()===currentUserType().replace(/[^a-z]/g,'').replace(/^skkamal$/,'kamal'));
+  if(!actor)return showCustomAlert('Select a Relay 3 operator first.');
+  showPage('pageWeeklyExchange');if(!visible())return;
+  filter=from=to=monthValue='';$('who').innerHTML=options(team);$('who').value=actor;$('who').disabled=!admin;
+  $('partner').replaceChildren();
+  $('submitBtn').textContent=admin?'Save as approved':'Submit OFF day change';
+  $('back').textContent=admin?'← Admin Portal':'← Dashboard';
+  $('entry').hidden=true;$('history').hidden=true;render();save('read',{},true)
+ }
+ $('back').onclick=()=>showPage(admin?'pageAdminPortal':'pageDashboard');
+ $('refresh').onclick=()=>save('read',{},$('entry').hidden);
+function popup(title,text,actions){
+ $('modal').close();$('title').textContent=title;$('bodyText').textContent=text;$('buttons').replaceChildren();
+ for(const [label,fn,cls] of actions){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=()=>{$('modal').close();if(fn)fn()};$('buttons').append(b)}
+ $('modal').showModal()
+}
+ const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const offset=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
+ const weekday=d=>(new Date(d).getUTCDay()+6)%7;
+ const stamp=d=>d?labels[weekday(d)]+' '+fmt(d):'Not configured';
+ const summary=x=>stamp(x.a)+'\nOFF: '+x.other+'    Duty: '+x.name+'\n\n'+stamp(x.b)+'\nOFF: '+x.name+'    Duty: '+x.other;
+ const details=x=>'Week: '+fmt(x.week)+' – '+fmt(offset(x.week,6))+'\n\n'+summary(x)+(x.note?'\n\n'+x.note:'');
+ const approvedNote='\n\nRefresh OT Management to see this exchange. Enter both dates manually in the existing Off Day Change system.';
+ function current(){
+  const d=$('date').value,name=$('who').value,other=$('partner').value,week=d?offset(d,-weekday(d)):'';
+  const original=n=>week&&Number.isInteger(days[n])?offset(week,days[n]):'';
+  return {name,other,week,a:original(name),b:original(other),note:$('note').value.trim()}
+ }
+ function partnerList(){
+  const name=$('who').value,old=$('partner').value;
+  $('partner').innerHTML='<option value="">Choose operator</option>';
+  for(const n of team.filter(n=>n!==name)){
+   const option=new Option(n+' · '+(labels[days[n]]||'Not configured'),n);
+   option.disabled=days[n]===days[name]||!Number.isInteger(days[n]);$('partner').append(option)
+  }
+  if(old&&old!==name&&days[old]!==days[name]&&Number.isInteger(days[old]))$('partner').value=old;
+  preview()
+ }
+ function preview(){
+  const x=current();
+  $('week').textContent=x.week?'Mon '+fmt(x.week)+'  –  Sun '+fmt(offset(x.week,6)):'Select any date in the week.';
+  $('original').textContent='Original OFF · '+stamp(x.a);
+  $('submitBtn').disabled=!x.a||!x.b||x.a===x.b;
+  $('exchange').textContent=!x.a?'Check the date and Off Day Master.':!x.b?'Select a Relay 3 operator with a different OFF day.':summary(x)
+ }
+ $('who').onchange=partnerList;$('date').onchange=$('partner').onchange=preview;
+ function render(){
+  $('heading').textContent=admin?'OFF Day Change · Requests':'OFF Day Change';
+  $('intro').textContent=admin?'Supervisor · '+rows.filter(x=>x.status==='Pending').length+' pending':actor+' · Relay 3';
+  const list=rows.filter(x=>!admin||((!filter||x.name===filter||x.other===filter)&&[x.a,x.b].some(d=>(!from||d>=from)&&(!to||d<=to))));
+  $('history').innerHTML='<div class="row"><h2>'+(admin?'Exchange history':'My OFF day exchanges')+'</h2><small>Newest first</small></div>'+
+  (admin?'<div class="filters"><div class="pair"><select aria-label="Operator filter" id="filter"><option value="">All operators</option>'+options(team)+'</select><button id="pdf">Download PDF</button></div><label>Month<input type="month" id="month"></label><div class="pair"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label></div><button class="link" id="clear">Clear filters</button><small>Matches either OFF date</small></div>':'')+
+  (list.map(x=>'<article class="entry"><div class="row"><b>'+esc(x.name)+' ⇄ '+esc(x.other)+'</b><span class="tag '+esc(x.status)+'">'+esc(x.status)+'</span></div><small>#'+x.id+' · '+esc(x.created)+' IST</small><p>'+esc(x.name)+' · '+esc(stamp(x.a))+' → '+esc(stamp(x.b))+'</p><p>'+esc(x.other)+' · '+esc(stamp(x.b))+' → '+esc(stamp(x.a))+'</p>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+
+   (x.status==='Approved'?(admin?'<button class="link" data-review="'+x.id+'">View manual entry details</button>':'<small>Approved by supervisor</small>'):x.status==='Pending'?'<div class="actions">'+(admin?'<button class="danger" data-choice="Rejected" data-id="'+x.id+'">Reject</button><button class="primary" data-choice="Approved" data-id="'+x.id+'">Approve</button>':x.name===actor?'<button class="danger" data-choice="Withdrawn" data-id="'+x.id+'">Withdraw</button>':'Awaiting supervisor approval')+'</div>':'')+'</article>').join('')||'<p class="muted">No matching entries.</p>');
+  $('history').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>popup('Manual entry details',details(rows.find(x=>x.id===Number(b.dataset.review)))+approvedNote,[['Close']]));
 
 
+ $('history').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>decide(Number(b.dataset.id),b.dataset.choice));
+ if(admin){
+ $('pdf').onclick=()=>pdf(list,$('pdf'));
+ $('clear').onclick=()=>{filter=from=to=monthValue='';render()};
+ $('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;render()};
+ $('from').value=from;$('to').value=to;$('month').value=monthValue;
+ $('from').onchange=e=>{from=e.target.value;monthValue='';render()};
+ $('to').onchange=e=>{to=e.target.value;monthValue='';render()};
+ $('month').onchange=e=>{monthValue=e.target.value;from=monthValue?monthValue+'-01':'';to=monthValue?monthValue+'-'+new Date(Date.UTC(+monthValue.slice(0,4),+monthValue.slice(5),0)).getUTCDate():'';render()}
+ }
+}
 
-
-
-
-
-
-
-
-
-
-
+ async function save(op,x,initial=false){
+  if(busy)return;
+  const ticket=generation,user=currentUserType(),other=$('partner').value;
+  busy=true;$('progress').hidden=false;$('progress').textContent=op==='read'?'Loading OFF days…':'Saving…';
+  panel.inert=true;
+  try{
+   const res=await rpc(op,x);
+   if(ticket!==generation||user!==currentUserType()||!visible()||(admin&&!auth()))return;
+   rows=res.rows;days=res.days;
+   if(initial)$('date').value=res.today;
+   $('entry').hidden=$('history').hidden=false;
+   if(op==='apply'){$('note').value='';$('partner').value=''}
+   partnerList();render();
+   if(res.changed){
+    if(!admin)share(res.changed,res.phone);
+    else popup('OFF day change '+res.changed.status.toLowerCase(),details(res.changed)+(res.changed.status==='Approved'?approvedNote:''),[['Close']])
+   }
+  }catch(err){if(ticket===generation)popup('OFF day change',err.message,[['Close'],['Refresh',()=>$('refresh').click(),'primary']])}
+  finally{if(ticket===generation){panel.inert=false;busy=false;$('progress').hidden=true}}
+ }
+ function share(x,contact){
+  const title=x.status==='Withdrawn'?'OFF day change withdrawn':'OFF day change requested';
+  let number=String(contact||'').replace(/\D/g,'');if(number.length===10)number='91'+number;
+  const msg=title+' #'+x.id+'\n'+details(x),actions=[['Close']];
+  if(/^\d{11,15}$/.test(number))actions.push(['Send to Supervisor',()=>window.open('https://wa.me/'+number+'?text='+encodeURIComponent(msg),'_blank','noopener'),'primary']);
+  popup(title,details(x)+(actions.length===1?'\nSupervisor contact unavailable. Please notify directly.':''),actions)
+ }
+ function decide(id,status){
+  const x=rows.find(t=>t.id===id);if(!x||x.status!=='Pending')return;
+  const op={Approved:'approve',Rejected:'reject',Withdrawn:'withdraw'}[status];
+  popup(op[0].toUpperCase()+op.slice(1)+' OFF day change?',details(x),[['Cancel'],['Confirm',()=>save(op,{id}),'primary']])
+ }
+ $('entry').onsubmit=e=>{
+  e.preventDefault();const x=current();
+  popup(admin?'Save as approved?':'Submit for supervisor approval?',details(x),[['Cancel'],['Confirm',()=>save('apply',x),'primary']])
+ };
+ async function pdf(list,b){
+  if(!list.length)return popup('OFF day history','No matching entries.',[['Close']]);
+  const ticket=generation;b.disabled=true;b.textContent='Preparing…';
+  try{
+   await loadSubmittedDutyPdfLibraries_();if(ticket!==generation||!auth())return;
+   const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+   doc.setFontSize(16);doc.text('Relay 3 | OFF day change history',12,14);
+   doc.setFontSize(11);doc.text((filter||'All operators')+'   |   '+(from?fmt(from):'Start')+' to '+(to?fmt(to):'Latest')+'   |   Newest entry first',12,22);
+   doc.autoTable({startY:27,head:[['ID','Submitted IST','Operator','OFF before','OFF after','Partner','OFF before','OFF after','Status','Remarks']],body:list.map(x=>[x.id,x.created,x.name,stamp(x.a),stamp(x.b),x.other,stamp(x.b),stamp(x.a),x.status,x.note]),styles:{fontStyle:'bold',fontSize:10},headStyles:{fillColor:[15,77,83]}});
+   doc.save('Relay3-OFF-Day-History.pdf')
+  }catch(e){popup('PDF unavailable','Please check your connection and retry.',[['Close']])}
+  finally{b.disabled=false;b.textContent='Download PDF'}
+ }
+ window.r3WeeklyBusy=()=>busy||$('modal').open;window.r3WeeklyAlert=async events=>{
+  if(busy||$('modal').open||!auth())return;
+  const ticket=generation;
+  try{
+   menu.querySelector('.admin-menu-desc').textContent=events.filter(x=>x.status==='Pending').length+' pending · Weekly exchanges';
+   const x=events.find(t=>t.status==='Pending'?!seen.has(t.id):pending.has(t.id));
+   if(!x)return;
+   if(visible()&&!rows.some(t=>t.id===x.id&&t.status===x.status)){await save('read',{});if(!rows.some(t=>t.id===x.id&&t.status===x.status))return}
+   if(ticket!==generation||$('modal').open||busy||!auth())return;
+   if(x.status==='Withdrawn'){pending.delete(x.id);popup(x.name+' withdrew an OFF day change',details(x),[['Close']]);return}
+   seen.add(x.id);pending.add(x.id);
+   const respond=async op=>{
+    if(visible())return decide(x.id,op==='approve'?'Approved':'Rejected');
+    popup(op==='approve'?'Approve OFF day change?':'Reject OFF day change?',details(x),[['Cancel'],['Confirm',async()=>{
+     popup('Saving…','Please wait.',[]);
+     try{await rpc(op,{id:x.id},true);if(ticket===generation)popup('OFF day change '+(op==='approve'?'approved':'rejected'),details(x)+(op==='approve'?approvedNote:''),[['Close']])}
+     catch(e){if(ticket===generation)popup('OFF day change',e.message,[['Close']])}
+    },'primary']])
+   };
+   popup(x.name+' requested an OFF day change',details(x),[['Later'],['Reject',()=>respond('reject'),'danger'],['Approve',()=>respond('approve'),'primary']])
+  }catch(e){menu.querySelector('.admin-menu-desc').textContent='Alerts unavailable · Open to refresh'}
+ };
+})();
+</script>
+</body></html>
