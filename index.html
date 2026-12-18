@@ -2339,6 +2339,20 @@
             </tbody>
           </table>
         </div>
+        <div id="lookupExchanges" aria-live="polite"></div>
+        <style>
+        #pageDutyLookup #lookupExchanges section{border:1px solid #557381;border-radius:9px;overflow:hidden;margin-top:13px;background:#112e42}
+        #pageDutyLookup #lookupExchanges h4{background:#d9edeb!important;color:#122d32!important;font-size:15px!important;padding:9px;text-align:center;margin:0}
+        #pageDutyLookup #lookupExchanges p{color:white!important;text-align:center;font-weight:700;margin:0;padding:11px}
+        #pageDutyLookup #lookupExchanges table{width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse}
+        #pageDutyLookup #lookupExchanges :is(th,td){border:1px solid #547283!important;padding:9px 2px!important;text-align:center!important;font-size:clamp(11px,2.95vw,15px)!important;font-weight:800!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.35;color:white!important;background:#112e42!important}
+        #pageDutyLookup #lookupExchanges th{background:#214959!important}
+        #pageDutyLookup #lookupExchanges th:last-child{width:15%}
+        #pageDutyLookup #lookupExchanges td:first-child{background:cyan!important;color:black!important}
+        #pageDutyLookup #lookupExchanges td:nth-child(4){color:#ffff00!important}
+        #pageDutyLookup #lookupExchanges td:last-child{color:#78f8bd!important}
+        @media(max-width:460px){#pageDutyLookup #lookupExchanges section:last-child td:is(:nth-child(2),:nth-child(3)){font-size:10.5px!important;font-variant-numeric:tabular-nums}}
+        </style>
       </div>
     </div>
 
@@ -7279,7 +7293,62 @@ function isRegisterReport(view) {
       else if (type === "groupChat") openGroupChat();
     }
 
+    function lookupExchangeTables_(data){
+      const shifts=data.lookupShifts,off=data.lookupOff;
+      const date=d=>String(d).split('-').reverse().join('/');
+      const offRows=[];
+      if(Array.isArray(off))for(const x of off){
+        offRows.push([x.name,date(x.a),date(x.b),x.other,x.onA?'Duty':'OFF'],
+                     [x.other,date(x.b),date(x.a),x.name,x.onA?'OFF':'Duty']);
+      }
+      return [
+        {title:'Shift Change',head:['Operator','Original','Changed','Exchange with','Relay'],rows:Array.isArray(shifts)?shifts.map(x=>[x.name,x.a,x.b,x.other,'Relay '+x.r]):[],empty:Array.isArray(shifts)?'No Shift Change':'Shift changes unavailable. Refresh to retry.'},
+        {title:'OFF Day Change',head:['Operator','Original OFF','Changed OFF','Exchange with','Status'],rows:offRows,empty:Array.isArray(off)?'No OFF Day Change':'OFF day changes unavailable. Refresh to retry.'}
+      ];
+    }
+    function renderLookupExchanges_(data){
+      const box=document.getElementById('lookupExchanges');
+      const cell=v=>'<td>'+escapeHtml(v).replace(/^(\d{2}\/\d{2}\/)(\d{4})$/,'$1<wbr>$2')+'</td>';
+      box.innerHTML=lookupExchangeTables_(data).map(t=>
+        '<section><h4>'+t.title+'</h4>'+(t.rows.length?
+        '<table aria-label="'+t.title+'"><thead><tr>'+t.head.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+
+        t.rows.map(r=>'<tr>'+r.map(cell).join('')+'</tr>').join('')+'</tbody></table>':'<p>'+t.empty+'</p>')+'</section>').join('');
+    }
+    function lookupExchangeShare_(data){
+      return lookupExchangeTables_(data).map((t,i)=>'\n*'+t.title+'*\n'+(t.rows.length?t.rows.map(r=>
+        '• '+r[0]+(i?' · OFF ':' · Shift ')+r[1]+' → '+r[2]+' · '+r[3]+' ('+(i?'Status: ':'')+r[4]+')').join('\n'):t.empty)+'\n').join('');
+    }
+    function lookupExchangePdf_(doc,data,margin){
+      for(const t of lookupExchangeTables_(data)){
+        let y=doc.lastAutoTable.finalY+8;
+        if(y+22>doc.internal.pageSize.getHeight()-9){doc.addPage();y=14}
+        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(15,35,54);
+        doc.text(t.title,margin,y);
+        doc.autoTable({startY:y+3,margin:{left:margin,right:margin,top:10,bottom:9},theme:'grid',
+          head:t.rows.length?[t.head]:[],body:t.rows.length?t.rows:[[t.empty]],
+          styles:{font:'helvetica',fontStyle:'bold',fontSize:10,cellPadding:2.1,overflow:'linebreak',valign:'middle',textColor:[25,37,49]},
+          headStyles:{fillColor:[17,57,75],textColor:[255,255,255]},alternateRowStyles:{fillColor:[233,246,246]},
+          rowPageBreak:'avoid',showHead:'everyPage'});
+      }
+    }
+    function clearLookup_(message){
+      currentLookupResultData=null;
+      document.getElementById('lookupExchanges').replaceChildren();
+      document.getElementById('uiLookupDateBanner').textContent=message;
+      document.getElementById('uiLookupTbody').replaceChildren();
+    }
+    document.getElementById('uiLookupDateInput').addEventListener('input',()=>{
+      const page=document.getElementById('pageDutyLookup');
+      page.lookupSequence=(page.lookupSequence||0)+1;
+      page.removeAttribute('aria-busy');
+      page.querySelector('.refresh-icon-btn').classList.remove('spinning');
+      document.getElementById('lookupProgress').hidden=true;
+      clearLookup_('Select a date and click Fetch Data');
+    });
+
+
     function lookupDutyByDate(btnEl) {
+      clearLookup_('Loading duty records…');
       const val = document.getElementById('uiLookupDateInput').value;
       if (!val) {
         showCustomAlert("Please select a date first.");
@@ -7318,11 +7387,12 @@ function isRegisterReport(view) {
       const timer = setTimeout(() => finish(null), 45000);
       window[callback] = finish;
       script.onerror = () => finish(null);
-      script.src = SCRIPT_URL + '?action=getDutyByDate&date=' + encodeURIComponent(formatted) + '&callback=' + callback + '&t=' + Date.now();
+      script.src = SCRIPT_URL + '?action=getDutyByDate&includeExchanges=1&date=' + encodeURIComponent(formatted) + '&callback=' + callback + '&t=' + Date.now();
       document.head.appendChild(script);
     }
     function renderDutyLookupResponse_(res) {
       if (!res || res.status !== "success") {
+        clearLookup_('Lookup failed');
         document.getElementById('uiLookupTbody').innerHTML = `<tr><td colspan="4" style="padding:15px; color:#ef4444;">Could not fetch duty records. Please try again.</td></tr>`;
         return;
       }
@@ -7349,6 +7419,7 @@ function isRegisterReport(view) {
       }
 
       document.getElementById('uiLookupTbody').innerHTML = tbodyHtml;
+      renderLookupExchanges_(res);
       showToast("Fetched! ✅");
     };
 
@@ -7368,6 +7439,7 @@ function isRegisterReport(view) {
         const rows = data.dutyRows.map(row => [String(row.position || ''), String(row.operator || ''), String(row.due || ''), String(row.lastDate || '')]);
         doc.autoTable({ head: [['Position', 'Operator', 'Due', 'Last Date']], body: rows.length ? rows : [['No duty records found', '', '', '']], startY: 23, margin: { left: margin, right: margin, bottom: 9 }, tableWidth: width - margin * 2, theme: 'grid', styles: { font: 'helvetica', fontStyle: 'bold', fontSize: 9, cellPadding: 2.2, overflow: 'linebreak', valign: 'middle', textColor: [25, 37, 49], lineColor: [177, 190, 200], lineWidth: 0.15 }, headStyles: { fillColor: [17, 37, 59], textColor: [255, 230, 77], fontStyle: 'bold' }, alternateRowStyles: { fillColor: [244, 248, 250] }, columnStyles: { 0: { cellWidth: 85 }, 1: { cellWidth: 75 }, 2: { cellWidth: 35 }, 3: { cellWidth: 'auto' } }, rowPageBreak: 'avoid', showHead: 'everyPage' });
         const safeDate = String(data.date || 'Duty').replace(/[^a-z0-9-]+/gi, '-');
+        lookupExchangePdf_(doc,data,margin);
         doc.save('Duty-Date-Lookup-' + safeDate + '.pdf');
         showToast('Duty lookup PDF downloaded ✅');
       } catch (error) {
@@ -7386,6 +7458,7 @@ function isRegisterReport(view) {
       res.dutyRows.forEach(r => {
         text += `• ${r.position}: ${r.operator} (Due: ${r.due}, Last: ${r.lastDate})\n`;
       });
+      text += lookupExchangeShare_(res);
       text += `\n🙏 Thank You`;
       window.location.href = "whatsapp://send?text=" + encodeURIComponent(text);
     }
