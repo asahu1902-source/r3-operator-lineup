@@ -5914,6 +5914,73 @@ function previewExportNotice_(blob,name,pdf){
  try{again.click();dlg.showModal()}catch(e){dlg.remove();URL.revokeObjectURL(url);throw e}
 }
 
+function previewPortraitPng_(rows){
+  const canvas=document.createElement('canvas');
+  canvas.width=1080; canvas.height=1620;
+  const ctx=canvas.getContext('2d');
+  const edges=[10,254,487,593,858,975,1070];
+  const font=n=>'700 '+n+'px Arial, sans-serif';
+  function layout(scale){
+    return rows.map((row,i)=>{
+      let col=0,minHeight=0;
+      const cells=row.map(c=>{
+        const x=edges[col],date=col===3;
+        col+=c.span;
+        const w=edges[col]-x,space=w-(c.left?22:14);
+        let size=Math.round(scale*(i===0?41:i===1?36:date?37:39));
+        ctx.font=font(size);
+        const words=c.v.split(/\s+/);
+        while(size>Math.round(31*scale)&&words.some(word=>ctx.measureText(word).width>space))ctx.font=font(--size);
+        const lines=[];
+        for(const p of c.v.split(/\r?\n/)){
+          let line='';
+          for(const word of p.split(/\s+/)){
+            if(line&&ctx.measureText(line+' '+word).width>space){lines.push(line);line=''}
+            if(line)line+=' ';
+            for(const ch of word){
+              if(line&&ctx.measureText(line+ch).width>space){lines.push(line);line=''}
+              line+=ch;
+            }
+          }
+          lines.push(line);
+        }
+        const step=Math.ceil(size*1.2);
+        minHeight=Math.max(minHeight,step*lines.length+14);
+        return {x,w,size,lines,step,c};
+      });
+      return {cells,minHeight};
+    });
+  }
+  let scale=1,plan,total;
+  do{
+    plan=layout(scale);
+    total=plan.reduce((a,row)=>a+row.minHeight,0);
+    scale-=.05;
+  }while(total>1596&&scale>.25);
+  if(total>1596)throw Error('Preview text is too long.');
+  ctx.fillStyle='#eff5f5';ctx.fillRect(0,0,1080,1620);
+  const extra=1596-total;
+  ctx.fillStyle='#587283';ctx.fillRect(10,12,1060,1596);
+  ctx.textBaseline='middle';
+  let y=12;
+  plan.forEach(({cells,minHeight},i)=>{
+    const h=minHeight+Math.round(extra*(i+1)/plan.length)-Math.round(extra*i/plan.length);
+    for(const {x,w,size,lines,step,c} of cells){
+      ctx.fillStyle=c.bg;
+      if(!i){
+        ctx.fillStyle='#eff5f5';ctx.fillRect(x,y,w,h);
+        ctx.fillStyle=c.bg;ctx.beginPath();ctx.moveTo(x,y+h-2);
+        ctx.arcTo(x,y,x+w,y,24);ctx.arcTo(x+w,y,x+w,y+h,24);
+        ctx.lineTo(x+w,y+h-2);ctx.closePath();ctx.fill();
+      }else ctx.fillRect(x+1,y+1,w-3,h-3);
+      ctx.fillStyle=c.fg;ctx.font=font(size);ctx.textAlign=c.left?'left':'center';
+      lines.forEach((line,j)=>ctx.fillText(line,c.left?x+13:x+w/2,y+h/2+2+(j-(lines.length-1)/2)*step));
+    }
+    y+=h;
+  });
+  return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+}
+
 function renderAdminPreviewSheet_(data) {
   const content=document.getElementById('adminPreviewContent');
 
@@ -5985,7 +6052,7 @@ function renderAdminPreviewSheet_(data) {
     b.onclick=async()=>{
       for(const btn of bar.children)btn.disabled=true;b.textContent='Preparing…';feedback.textContent='';
       try{
-        const blob=pdf?await makeLetterPdfFromJpegs_([canvas],width,height):await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        const blob=pdf?await makeLetterPdfFromJpegs_([canvas],width,height):await previewPortraitPng_(rows);
         if(!blob)throw Error();
         if(!blob.size||!content.contains(b))throw Error();
         previewExportNotice_(blob,'Relay3-Preview'+(key?'-'+key:'')+(pdf?'.pdf':'.png'),pdf);
