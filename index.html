@@ -2146,9 +2146,25 @@
       <section class="admin-operator-history-preview" aria-label="Current Recommended from Preview sheet"><div class="admin-operator-history-preview-title"><span>Current Recommended</span><span class="admin-operator-history-source">Google Sheet · Preview</span></div><p class="admin-operator-history-note">The current recommendation from the Preview sheet appears below every history tab.</p><div id="adminOhPreviewStatus" class="admin-operator-history-status" role="status" aria-live="polite">Loading Preview sheet…</div><div id="adminOhPreviewContent"></div></section>
     </div>
     <div id="pageAdminPreview" class="screen-page relay-admin-screen">
-      <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><span class="admin-portal-badge">👁️ PREVIEW</span></div>
-      <header class="admin-preview-head"><div><h1 class="admin-preview-title">Preview</h1><p class="admin-preview-sub">Live view of the Preview sheet in your Google Sheet.</p></div></header>
-      <section class="admin-preview-panel" aria-label="Google Sheets Preview data"><div class="admin-preview-toolbar"><span id="adminPreviewPublishStatus" class="admin-preview-status">Checking sheet status…</span><button id="adminPreviewRefreshBtn" class="admin-preview-refresh" type="button" onclick="loadAdminPreviewSheet_(this)"><span class="spin-icon">⟳</span> Refresh</button></div><div id="adminPreviewMessage" class="admin-preview-message" role="status" aria-live="polite">Loading Preview sheet…</div><div id="adminPreviewContent"></div></section>
+      <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><button id="adminPreviewRefreshBtn" class="admin-preview-refresh" type="button" onclick="loadAdminPreviewSheet_(this)"><span class="spin-icon">⟳</span> Refresh</button></div>
+      <section class="admin-preview-panel" aria-label="Preview data"><style>
+#adminPreviewMessage:empty,.r3PreviewMobile{display:none!important}
+#pageAdminPreview #adminPreviewContent{min-width:0}
+#r3ExportNotice{box-sizing:border-box;width:min(370px,92vw);padding:23px;border:0;border-radius:18px;text-align:center;background:white;color:#123449;box-shadow:0 10px 55px #00182755}
+#r3ExportNotice::backdrop{background:#061e31aa}
+#r3ExportNotice h2{font-size:20px;color:#123449!important;margin:12px 0 6px}
+#r3ExportNotice p{font-size:14px;color:#425c69!important;line-height:1.55;margin:6px 0 16px;overflow-wrap:anywhere}
+#r3ExportNotice .tick{background:#def7ee;color:#006352;font:bold 26px/46px Arial;width:46px;border-radius:50%;margin:auto}
+#r3ExportNotice :is(button,a){display:inline-block;cursor:pointer;padding:12px 10px;text-decoration:none;border:0;border-radius:9px;font:bold 15px Arial;color:#104757!important;background:#eaf3f4;margin:3px}
+#r3ExportNotice a.open{display:block;background:#006b5e;color:white!important;margin-bottom:8px}
+@media(max-width:680px){
+#pageAdminPreview .admin-preview-panel{padding:0!important;border:0!important;background:transparent!important}
+#pageAdminPreview #adminPreviewContent canvas{display:none!important}
+#pageAdminPreview .r3PreviewMobile{display:block!important}
+#pageAdminPreview .r3PreviewButtons{margin:0 0 9px!important;gap:5px!important}
+#pageAdminPreview .r3PreviewButtons button{font-size:clamp(13px,3.7vw,16px)!important;min-height:44px}
+}
+</style><div id="adminPreviewMessage" class="admin-preview-message" role="status" aria-live="polite">Loading Preview sheet…</div><div id="adminPreviewContent"></div></section>
     </div>
     <div id="pageAdminOffDayChange" class="screen-page relay-admin-screen">
       <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><span class="admin-portal-badge">🔄 OFF DAY CHANGE</span></div>
@@ -5858,13 +5874,49 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
           return;
         }
         renderAdminPreviewSheet_(res);
-        if (message) message.textContent = "100% · Preview loaded";
+        if (message) message.textContent = '';
       });
     }
 
-    function renderAdminPreviewSheet_(data) {
+    function mobilePreviewBoard_(rows){
+ const host=document.createElement('div');
+ host.className='r3PreviewMobile';
+ const root=host.attachShadow({mode:'open'});
+ root.innerHTML='<style>*{box-sizing:border-box}table{width:100%;table-layout:fixed;border-collapse:collapse;font:700 clamp(12px,3.55vw,16px)/1.28 "Segoe UI",Arial,sans-serif}th,td{padding:9px 2px;border:1px solid #587283;overflow-wrap:anywhere;text-align:center}th{font-size:.93em}caption{font-size:1.06em;padding:10px 2px;background:#d9edeb;color:#122d32;border-radius:9px 9px 0 0}td:nth-child(4){font-variant-numeric:tabular-nums;font-size:.94em}td[colspan="5"]{white-space:pre-line}</style><table><caption></caption><colgroup>'+[23,22,10,25,11,9].map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead></thead><tbody></tbody></table>';
+ root.querySelector('caption').textContent=rows[0][0].v;
+ rows.slice(1).forEach((row,i)=>{
+  const tr=root.querySelector(i?'tbody':'thead').insertRow();
+  for(const c of row){
+   const td=document.createElement(i?'td':'th');td.colSpan=c.span;
+   td.style.background=c.bg;td.style.color=c.fg;
+   if(c.left){td.style.textAlign='left';td.style.paddingLeft='4px'}
+   td.textContent=c.v;
+   if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(c.v)){
+    td.textContent=c.v.slice(0,-4);td.append(document.createElement('wbr'),c.v.slice(-4));
+   }
+   tr.append(td);
+  }
+ });
+ return host;
+}
+function previewExportNotice_(blob,name,pdf){
+ const url=URL.createObjectURL(blob),dlg=document.createElement('dialog');
+ dlg.id='r3ExportNotice';dlg.setAttribute('aria-labelledby','r3ExportTitle');
+ dlg.innerHTML='<div class="tick">✓</div><h2 id="r3ExportTitle"></h2><p></p><a class="open" target="_blank" rel="noopener">Open</a><div><a class="again">Download again</a><button type="button">Close</button></div>';
+ const open=dlg.querySelector('.open'),again=dlg.querySelector('.again');
+ open.href=again.href=url;again.download=name;
+ open.textContent=pdf?'Open PDF':'Open Image';
+ dlg.querySelector('h2').textContent=(pdf?'PDF':'Image')+' created successfully';
+ dlg.querySelector('p').textContent=name+' · Download requested. Check Downloads or open the file below.';
+ dlg.querySelector('button').onclick=()=>dlg.close();
+ dlg.onclose=()=>{dlg.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};
+ document.body.append(dlg);
+ try{again.click();dlg.showModal()}catch(e){dlg.remove();URL.revokeObjectURL(url);throw e}
+}
+
+function renderAdminPreviewSheet_(data) {
   const content=document.getElementById('adminPreviewContent');
-  document.getElementById('adminPreviewPublishStatus').textContent='Sheet status: '+(data.publishStatus||'-');
+
   content.replaceChildren();
   if(!Array.isArray(data.rows)||!data.rows.length){content.textContent='No position rows are available.';return}
   let banner=String(data.dateBanner||'-').replace(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]+/i,'$1');
@@ -5931,20 +5983,19 @@ function applyLetterSignaturePosition_(){const im=document.getElementById('lpSig
     b.type='button';b.textContent=title;
     b.style.cssText='flex:1 1 130px;padding:11px 4px;border:none;border-radius:8px;cursor:pointer;color:white!important;font:700 14px Arial;background:'+(pdf?'#123449':'#006b5e');
     b.onclick=async()=>{
-      b.disabled=true;b.textContent='Preparing…';feedback.textContent='';
+      for(const btn of bar.children)btn.disabled=true;b.textContent='Preparing…';feedback.textContent='';
       try{
         const blob=pdf?await makeLetterPdfFromJpegs_([canvas],width,height):await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
         if(!blob)throw Error();
-        const a=document.createElement('a'),url=URL.createObjectURL(blob);
-        a.href=url;a.download='Relay3-Preview'+(key?'-'+key:'')+(pdf?'.pdf':'.png');
-        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        if(!blob.size||!content.contains(b))throw Error();
+        previewExportNotice_(blob,'Relay3-Preview'+(key?'-'+key:'')+(pdf?'.pdf':'.png'),pdf);
       }catch(err){feedback.textContent='Download failed. Please try again.'}
-      finally{b.disabled=false;b.textContent=title}
+      finally{for(const btn of bar.children)btn.disabled=false;b.textContent=title}
     };
     bar.append(b);
   }
   const stamp=document.createElement('div');stamp.className='admin-preview-updated';stamp.textContent='Refreshed: '+(data.refreshedAt||'-');
-  content.append(bar,feedback,canvas,stamp);
+  bar.className='r3PreviewButtons';content.append(bar,feedback,canvas,mobilePreviewBoard_(rows),stamp);
 }
 
 
