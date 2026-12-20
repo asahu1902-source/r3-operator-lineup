@@ -6805,7 +6805,7 @@ function isRegisterReport(view) {
       document.querySelectorAll('.screen-page').forEach(p => p.classList.remove('active'));
       const activeEl = document.getElementById(pageId);
       if (activeEl) activeEl.classList.add('active');
-      window.r3ExchangeRoute?.(pageId);window.r3WeeklyRoute?.(pageId);window.r3Greetings?.route(pageId);
+      window.r3ExchangeRoute?.(pageId);window.r3WeeklyRoute?.(pageId);window.r3Greetings?.route(pageId);window.r3Upcoming?.route(pageId);
 
       startChatPolling();
       if (pageId === 'pageDashboard') loadChatMessages();
@@ -6824,6 +6824,7 @@ function isRegisterReport(view) {
     }
 
     function triggerGlobalRefresh(btnEl, context) {
+      if(context==='Dashboard')window.r3Upcoming?.refresh();
       if (btnEl) btnEl.classList.add('spinning');
       showBlurLoader(true, 20, 85);
 
@@ -6953,7 +6954,7 @@ function isRegisterReport(view) {
     }
 
     let sougataAccessPollTimer_=null,sougataAccessPollBusy_=false,sougataLoginPromptSeq_=0;
-    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={r3Greeting:'r3-greeting',r3Weekly:'r3-weekly',r3Exchange:'r3-shift-exchange',plantDayRead:'r3-plant-day',plantDaySave:'r3-plant-day',relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
+    function postSougataLetterRequest_(action,values,handler){const requestId='sglp_'+Date.now()+'_'+Math.random().toString(36).slice(2),frameName='sglp_frame_'+requestId,frame=document.createElement('iframe'),form=document.createElement('form'),expected={r3Upcoming:'r3-upcoming',r3Greeting:'r3-greeting',r3Weekly:'r3-weekly',r3Exchange:'r3-shift-exchange',plantDayRead:'r3-plant-day',plantDaySave:'r3-plant-day',relayOTVerify:'r3-ot',relayOTPersonal:'r3-ot',relayOTRead:'r3-ot',relayOTSave:'r3-ot',recordAssistantExchange:'r3-assistant-save',getAssistantHistory:'r3-assistant-read',verifySougataLetterPassword:'r3-sougata-letter-auth-result',checkSougataLetterAccess:'r3-sougata-letter-status-result',setAdminSougataLetterPassword:'r3-sougata-letter-password-result',loadLetterPadDraft:'r3-letter-pad-draft-result',saveLetterPadDraft:'r3-letter-pad-draft-result'}[action];frame.name=frameName;frame.style.display='none';document.body.appendChild(frame);form.method='POST';form.action=SCRIPT_URL;form.target=frameName;form.style.display='none';const payload=Object.assign({},values||{},{action:action,requestId:requestId});Object.keys(payload).forEach(key=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=String(payload[key]??'');form.appendChild(input)});document.body.appendChild(form);let done=false;const finish=res=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onMessage);form.remove();frame.remove();if(handler)handler(res)};const onMessage=e=>{const d=e.data;if(!d||d.type!==expected||d.requestId!==requestId)return;finish(d.result||{status:'error',message:'The server returned no result.'})};window.addEventListener('message',onMessage);const timer=setTimeout(()=>finish({status:'error',message:'The secure request timed out. Please try again.'}),20000);form.submit()}
     function letterPadDraftRole_(){if(isAshokAdminSession_())return'admin';if(isSougataLetterSession_())return'sougata';return''}
     function letterPadDraftLocalKey_(role){return'r3_letter_pad_body_draft_v1_'+role}
     function sanitizeLetterPadDraftHtml_(html){const box=document.createElement('template');box.innerHTML=String(html||'');box.content.querySelectorAll('script,iframe,object,embed,form,input,button,link,meta').forEach(n=>n.remove());box.content.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)}));return box.innerHTML}
@@ -8644,7 +8645,7 @@ function isRegisterReport(view) {
       return dateStr;
     }
 
-    function submitLeave() {
+    async function submitLeave() {
       const name = localStorage.getItem(STORAGE_KEY) || "";
       const type = document.getElementById('uiLeaveType').value;
       const fromDateVal = document.getElementById('uiLeaveFrom').value;
@@ -8673,6 +8674,7 @@ function isRegisterReport(view) {
       const fromDate = formatDateToDDMMYYYY(fromDateVal);
       const toDate = formatDateToDDMMYYYY(toDateVal);
 
+      if(window.r3Upcoming && !(await window.r3Upcoming.beforeSubmit()))return;
       const btn = document.getElementById('btnSubmitLeave');
       btn.innerText = "Submitting...";
       btn.disabled = true;
@@ -11819,6 +11821,188 @@ function list(){
 }
 
 let previous=ist();setInterval(()=>{if(page.classList.contains('active')&&auth()&&ist()!==previous){previous=ist();list()}},10000);
+})();
+
+</script>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id),host=document.createElement('div');
+ el('uiDashboardNoticeBox').before(host);
+ const slot=document.createElement('div');el('uiLeaveTo').parentElement.after(slot);
+ const modalHost=document.createElement('div');document.body.append(modalHost);
+ const styles=`<style>
+ :host{display:block;min-width:0;font:15px/1.4 "Segoe UI",Arial,sans-serif;color:#102f44;text-align:left}
+ :host([hidden]),[hidden]{display:none!important}*{box-sizing:border-box}
+ section,dialog{color:#102f44;background:white;border:1px solid #bed5d6;border-radius:15px;padding:14px;box-shadow:0 4px 15px #102f4409}
+ dialog{width:min(96vw,540px);max-height:88dvh;overscroll-behavior:contain;padding:16px;margin:auto}
+ dialog::backdrop{background:#031929af}
+ button,input,select{font:inherit;border-radius:9px;padding:9px;color:#113748;background:white;border:1px solid #c6d9db;font-weight:700;min-width:0}
+ button{cursor:pointer}button:disabled{opacity:.54;cursor:default}
+ .row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .primary{background:#006d60;color:white;border-color:transparent}
+ .full{width:100%;margin-top:10px}
+ h3,p{margin:0}h3{font-size:18px;line-height:1.3}small{display:block;color:#486579;font-size:13px;margin:4px 0}
+ .item{display:block;text-align:left;width:100%;border:0;border-radius:0;border-top:1px solid #d9e6e6;padding:8px 0}
+ .names{font-weight:700;overflow-wrap:anywhere}.hot{color:#ac2831}.good{color:#006759}
+ .line{display:flex;gap:12px;align-items:center}.line>div{flex:1;min-width:0}.mark{border-radius:8px;padding:6px 7px;min-width:62px;text-align:center;font-size:14px}
+ .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:12px 0}
+ .cal button{padding:8px 0;font-size:15px;border:0;min-height:40px}
+ .cal b{font-size:12px}.cal button[aria-pressed=true]{outline:2px solid #0a3249;outline-offset:0}
+ .n0{color:#075744;background:#d5f4e6}.n1{color:#654800;background:#ffefae}.n2{color:#903700;background:#ffd0a6}.n3{color:#981622;background:#ffcdd2}
+ .legend{display:flex;gap:5px;flex-wrap:wrap;font-size:13px;font-weight:700}.legend span{padding:4px;border-radius:5px}
+ .detail{padding:11px 0;border-top:1px solid #d4e4e5;margin-top:9px;overflow-wrap:anywhere}
+ .note{background:#fff7da;border:1px solid #eec664;padding:12px;margin:8px 0;border-radius:11px}
+ .review{max-height:46dvh;overflow:auto}
+ label{display:block;margin:12px 0;font-weight:650}select,input[type=number]{width:100%;font-size:16px;margin-top:4px}
+ </style>`;
+ function mount(n){const r=n.attachShadow({mode:'open'});r.innerHTML=styles+'<div></div>';return r.querySelector('div')}
+ const card=mount(host),hint=mount(slot),wrap=mount(modalHost);
+ wrap.innerHTML='<dialog aria-labelledby="upTitle"></dialog>';
+ const dlg=wrap.querySelector('dialog'),menu=document.createElement('button');
+ menu.className='admin-menu-item';menu.type='button';
+ menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">📅</span><span class="admin-menu-text"><span class="admin-menu-title">Upcoming Leave Control</span><span class="admin-menu-desc">Dashboard visibility and number of days</span></span><span class="admin-menu-arrow">›</span>';
+ el('adminMenuGrid').append(menu);
+ host.hidden=slot.hidden=true;
+ let cancelReview=null,visit=0,load=0,check=0,settings=0,debounce,last='',locked=false;
+ const user=()=>currentUserType(),active=id=>el(id).classList.contains('active');
+ const validUser=()=>/^(ashok|goutam|kamal|skkamal|koushik|prakash|rintu|santu|sougata|sudhansu|tarun)$/.test(user().replace(/[^a-z]/g,''));
+ const esc=v=>escapeHtml(String(v)),fmt=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',weekday:'short',timeZone:'UTC'});
+ const date=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+ function api(op,params={}){
+  return new Promise((resolve,reject)=>postSougataLetterRequest_('r3Upcoming',{op,name:user(),adminName:'Ashok',authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY)||'',...params},r=>r?.status==='success'?resolve(r):reject(Error(r?.message||'Could not read the register.'))))
+ }
+ function open(title,body){
+  dlg.innerHTML='<div class="row"><h3 id="upTitle">'+title+'</h3><button id="close" aria-label="Close">✕</button></div>'+body;
+  dlg.querySelector('#close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();
+ }
+ menu.onclick=async()=>{
+  if(!isAshokAdminSession_())return;
+  const id=++settings;open('Upcoming Leave Control','<p>Loading…</p>');
+  try{
+   const {config}=await api('settings');if(id!==settings||!dlg.open)return;
+   open('Upcoming Leave Control','<label><input type="checkbox" id="enabled"> Show on Operator Dashboard</label><label>Days including today<select id="days"><option value="7">7 days</option><option value="15">15 days</option><option value="30">30 days</option><option value="custom">Custom days</option></select></label><input aria-label="Custom days" id="custom" type="number" min="1" step="1"><small>Leave Register entries only. Leave Entry warnings stay active even when the dashboard card is hidden.</small><button class="primary full" id="save">Save settings</button><p role="status"></p>');
+   const $=k=>dlg.querySelector('#'+k);
+   $('enabled').checked=config.enabled;$('days').value=[7,15,30].includes(config.days)?String(config.days):'custom';$('custom').value=config.days;
+   $('days').onchange=()=>{$('custom').hidden=$('days').value!=='custom'};$('days').onchange();
+   $('save').onclick=async()=>{
+    const b=$('save'),msg=dlg.querySelector('p'),days=Number($('custom').hidden?$('days').value:$('custom').value);
+    if(!Number.isSafeInteger(days)||days<1){msg.textContent='Enter a positive whole number.';return}
+    b.disabled=true;b.textContent='Saving…';
+    try{await api('save',{enabled:$('enabled').checked?'1':'0',days});msg.textContent='Settings saved.'}
+    catch(e){msg.textContent=e.message}finally{b.disabled=false;b.textContent='Save settings'}
+   }
+  }catch(e){if(id===settings&&dlg.open)dlg.querySelector('p').textContent=e.message}
+ };
+ function day(data,d){
+  const leave=data.leave[d]||[],weekday=(new Date(d).getUTCDay()+6)%7;
+  if(!data.weekly)return {d,leave,unknown:true};
+  const off=Object.keys(data.weekly).filter(n=>data.changes[d]?.[n]??(data.weekly[n]===weekday));
+  const absent=new Set([...leave,...off]),available=Object.keys(data.weekly).length-absent.size;
+  const after=available-(absent.has(data.actor)?0:1),ot=Math.max(0,7-available),next=Math.max(0,7-after);
+  return {d,leave,off,available,ot,after,next,extra:next-ot};
+ }
+ const names=a=>esc(a.join(', ')||'None');
+ function detail(x,apply=false){
+  return '<div class="detail"><b>'+fmt(x.d)+'</b><p>Leave · '+names(x.leave)+'</p>'+(x.unknown?'<p class="hot">Weekly OFF and strength unavailable.</p>':'<p>Weekly OFF · '+names(x.off)+'</p><p><b>Available '+x.available+' · OT required '+x.ot+'</b></p>'+(apply?'<p class="'+(x.next?'hot':'good')+'">After your leave · '+x.after+' available · OT '+x.next+'<br><b>Additional OT · '+x.extra+'</b></p>':''))+'</div>'
+ }
+ function calendar(data,selected){
+  let month=selected.slice(0,7)+'-01';
+  function draw(){
+   const next=date(month,32).slice(0,7)+'-01',prev=date(month,-1).slice(0,7)+'-01';
+   const title=new Date(month).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+   let cells='<b>Mo</b><b>Tu</b><b>We</b><b>Th</b><b>Fr</b><b>Sa</b><b>Su</b>'+'<span></span>'.repeat((new Date(month).getUTCDay()+6)%7);
+   for(let d=month;d<next;d=date(d,1)){
+    const n=data.leave[d]?.length||0;
+    cells+=d<data.start||d>data.end?'<span></span>':'<button data-day="'+d+'" class="n'+Math.min(3,n)+'" aria-label="'+fmt(d)+', '+n+' on leave" aria-pressed="'+(d===selected)+'">'+Number(d.slice(-2))+'</button>'
+   }
+   open('Leave calendar','<small>'+fmt(data.start)+' – '+fmt(data.end)+'</small><div class="row"><button aria-label="Previous month" id="prev" '+(month<=data.start?'disabled':'')+'>◀</button><b>'+title+'</b><button id="next" aria-label="Next month" '+(next>data.end?'disabled':'')+'>▶</button></div><div class="cal">'+cells+'</div><div class="legend"><span class="n0">No leave</span><span class="n1">1 on leave</span><span class="n2">2 on leave</span><span class="n3">3+ on leave</span></div>'+detail(day(data,selected))+'<small>Minimum strength 7 · Estimated from leave and weekly OFF.</small>');
+   const move=d=>{selected=d<data.start?data.start:d;month=selected.slice(0,7)+'-01';draw()};
+   dlg.querySelector('#prev').onclick=()=>move(prev);dlg.querySelector('#next').onclick=()=>move(next);
+   dlg.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>move(b.dataset.day))
+  }
+  draw()
+ }
+ async function refresh(){
+  if(!active('pageDashboard')||!validUser())return;
+  const id=++load,u=user();
+  if(!card.innerHTML)card.innerHTML='<section><b>Upcoming Leave</b><small>Checking Leave Register…</small></section>';
+  if(last!=='hidden')host.hidden=false;
+  try{
+   const d=await api('board');if(id!==load||user()!==u||!active('pageDashboard'))return;
+   last=d.config.enabled?'visible':'hidden';host.hidden=!d.config.enabled;
+   if(host.hidden){card.replaceChildren();return}
+   const dates=Object.keys(d.leave).sort();
+   card.innerHTML='<section><div class="row"><h3>Upcoming Leave</h3><button id="reload" aria-label="Refresh leave">↻ Refresh</button></div><small>'+d.config.days+' days · '+fmt(d.start)+' – '+fmt(d.end)+'</small>'+
+    (dates.length?dates.slice(0,3).map(k=>{const x=day(d,k);return '<button class="item line" data-date="'+k+'"><span class="mark n'+Math.min(3,x.leave.length)+'">'+k.slice(8)+' '+new Date(k).toLocaleString('en-GB',{month:'short',timeZone:'UTC'})+'</span><div><div class="names">'+names(x.leave)+'</div><small class="'+(x.ot?'hot':'good')+'">'+(x.unknown?'Strength unavailable':x.available+' available · OT '+x.ot)+'</small></div>›</button>'}).join(''):'<p class="good">No registered leave in this period.</p>')+
+    '<button class="primary full" id="calendar">View full calendar'+(dates.length>3?' · '+dates.length+' leave dates':'')+'</button></section>';
+   card.querySelector('#reload').onclick=refresh;card.querySelector('#calendar').onclick=()=>calendar(d,d.start);
+   card.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>calendar(d,b.dataset.date))
+  }catch(e){if(id===load&&last!=='hidden'){card.innerHTML='<section>Upcoming Leave unavailable. <button>Retry</button></section>';card.querySelector('button').onclick=refresh}}
+ }
+ const input=()=>({start:el('uiLeaveFrom').value,end:el('uiLeaveTo').value});
+ function review(data){
+  const result=[];
+  let low=Infinity,peak=0;
+  for(let d=data.start;d<=data.end;d=date(d,1)){
+   const x=day(data,d);low=Math.min(low,x.after);peak=Math.max(peak,x.next);
+   if(x.unknown||x.leave.length||x.next||x.off.includes(data.actor))result.push(x);
+   if(d===data.end)break;
+  }
+  const heading=!data.weekly?'Weekly OFF unavailable. Verify strength with your supervisor.':'After your leave · Lowest available '+low+' · Peak OT '+peak;
+  return {heading,result};
+ }
+ let task=null;
+ function fetchDates(){
+  const x=input(),key=user()+x.start+x.end;
+  if(task?.key===key)return task.value;
+  const value=api('check',x).finally(()=>{if(task?.value===value)task=null});task={key,value};return value
+ }
+ function changed(){
+  const id=++check;clearTimeout(debounce);slot.hidden=true;
+  const {start,end}=input();
+  if(!active('pageLeaveEntry')||!start||!end||end<start||!validUser())return;
+  slot.hidden=false;hint.innerHTML='<section>Checking availability…</section>';
+  debounce=setTimeout(async()=>{
+   try{
+    const data=await fetchDates();if(id!==check)return;
+    const {heading,result}=review(data);
+    hint.innerHTML='<section class="'+(result.length?'note':'')+'"><b>'+heading+'</b>'+detail(result[0]||day(data,start),true)+(result.length>1?'<small>'+result.length+' dates to review before submitting.</small>':'')+'</section>'
+   }catch(e){if(id===check)hint.innerHTML='<section>Availability unavailable. Check with your supervisor.</section>'}
+  },400)
+ }
+ async function beforeSubmit(){
+  if(locked)return false;
+  locked=true;const requestVisit=visit,btn=el('btnSubmitLeave'),u=user(),signature=()=>JSON.stringify([user(),input(),el('uiLeaveType').value,el('uiLeaveReason').value]);
+  const original=signature(),text=btn.innerText;
+  btn.disabled=true;btn.innerText='Checking availability…';
+  try{
+   let r;
+   try{r=review(await fetchDates())}catch(e){r={heading:'Availability check failed. Please verify with your supervisor.',result:[],failed:true}}
+   if(requestVisit!==visit||!active('pageLeaveEntry')||u!==user()||original!==signature())return false;
+   if(!r.failed&&!r.result.length)return true;
+   open('Leave Availability Alert','<div class="note"><b>'+r.heading+'</b><p>Review your dates before submitting.</p></div><div class="review">'+r.result.map(x=>detail(x,true)).join('')+'</div><div class="row"><button id="change">Change Date</button><button class="primary" id="continue">Continue Anyway</button></div>');
+   const ok=await new Promise(resolve=>{
+    const finish=answer=>{cancelReview=null;dlg.oncancel=null;dlg.close();resolve(answer)};
+    cancelReview=()=>finish(false);
+    dlg.oncancel=e=>{e.preventDefault();finish(false)};
+    dlg.querySelector('#close').onclick=cancelReview;
+    dlg.querySelector('#change').onclick=()=>{finish(false);el('uiLeaveFrom').focus()};
+    dlg.querySelector('#continue').onclick=()=>finish(true)
+   });
+   return ok&&requestVisit===visit&&active('pageLeaveEntry')&&original===signature();
+  }finally{btn.disabled=false;btn.innerText=text;locked=false}
+ }
+ for(const id of ['uiLeaveFrom','uiLeaveTo'])el(id).addEventListener('change',changed);
+ function route(page){
+  if(cancelReview)cancelReview();++visit;++load;++check;++settings;clearTimeout(debounce);dlg.close();slot.hidden=host.hidden=true;
+  card.replaceChildren();hint.replaceChildren();last='';
+  if(page==='pageDashboard')refresh();
+  if(page==='pageLeaveEntry')changed()
+ }
+ window.r3Upcoming={route,refresh,beforeSubmit};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ setInterval(()=>{if(!document.hidden&&!dlg.open)refresh()},120000);
+ if(active('pageDashboard'))refresh()
 })();
 
 </script>
