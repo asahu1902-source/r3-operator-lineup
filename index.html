@@ -1834,48 +1834,10 @@
     </div>
 
     <div id="pageAdminPositionLineup" class="screen-page relay-admin-screen">
-      <style>
-        #pageAdminPositionLineup{gap:14px;color:#eaf4ff;font-weight:850}
-        #pageAdminPositionLineup .plu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-        #pageAdminPositionLineup .plu-title{margin:0;color:#ffe94d;font-size:clamp(26px,4vw,34px);font-weight:950;text-shadow:0 0 10px rgba(255,233,77,.18)}
-        #pageAdminPositionLineup .plu-sub{margin:6px 0 0;color:#c0d2e2;font-size:15px;font-weight:800;line-height:1.5}
-        #pageAdminPositionLineup .plu-panel{padding:15px;background:#0b1727;border:1px solid #34516c;border-radius:14px;box-shadow:0 7px 20px rgba(0,0,0,.18)}
-        #pageAdminPositionLineup .plu-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-        #pageAdminPositionLineup .plu-status{min-height:24px;color:#9be8ff;font-size:14px;font-weight:900}
-        #pageAdminPositionLineup .plu-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 15px;border:1px solid #25c4ef;border-radius:9px;background:#12354e;color:#e7fbff;font-size:15px;font-weight:950;cursor:pointer}
-        #pageAdminPositionLineup .plu-btn.primary{background:linear-gradient(100deg,#0bb48e,#078660);border-color:#34d399;color:#fff}
-        #pageAdminPositionLineup .plu-btn:disabled{opacity:.65;cursor:wait}
-        #pageAdminPositionLineup .plu-sheet{max-width:980px;margin:0 auto;padding:clamp(10px,2.4vw,20px);background:#00ed00;border:3px solid #00ff16;box-shadow:0 0 18px rgba(0,255,0,.12);color:#06111c}
-        #pageAdminPositionLineup .plu-sheet-title{padding:11px 7px;background:#ef00e7;color:#fff000;border:2px solid #ff2525;text-align:center;text-transform:uppercase;font-size:clamp(20px,3vw,28px);font-weight:950}
-        #pageAdminPositionLineup .plu-date{margin-top:10px;padding:9px 5px;background:#fff600;color:#0019aa;border:2px solid #ff2525;text-align:center;font-size:clamp(17px,2.5vw,22px);font-weight:950}
-        #pageAdminPositionLineup .plu-table-wrap{margin-top:12px;overflow:auto;border:2px solid #ff2525;background:#fff}
-        #pageAdminPositionLineup .plu-table{width:100%;min-width:680px;border-collapse:collapse;table-layout:fixed;color:#06111c;font-family:Arial,sans-serif;font-size:15px;font-weight:900}
-        #pageAdminPositionLineup .plu-table th,#pageAdminPositionLineup .plu-table td{padding:9px 6px;border:1px solid #ff2525;text-align:center;overflow-wrap:anywhere;line-height:1.3}
-        #pageAdminPositionLineup .plu-table th{min-height:48px;background:#ffba18;color:#111;font-size:14px;font-weight:950}
-        #pageAdminPositionLineup .plu-table td{height:47px;background:#fff;font-weight:900}
-        #pageAdminPositionLineup .plu-table td:first-child{background:#00ffff;color:#001caa;text-align:left;font-weight:950}
-        #pageAdminPositionLineup .plu-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;border:2px solid #ff2525;background:#fff}
-        #pageAdminPositionLineup .plu-summary-item{min-height:58px;padding:9px;border-right:1px solid #ff2525;font-size:14px;font-weight:950}
-        #pageAdminPositionLineup .plu-summary-item:last-child{border-right:0}
-        #pageAdminPositionLineup .plu-summary-item span{display:block;color:#073b5e;font-size:12px;font-weight:950}
-        #pageAdminPositionLineup .plu-summary-item strong{display:block;margin-top:5px;color:#111;font-size:16px;font-weight:950;overflow-wrap:anywhere}
-        #pageAdminPositionLineup .plu-summary-table{width:100%;min-width:680px;border-collapse:collapse;table-layout:fixed;color:#06111c;font-family:Arial,sans-serif;font-size:15px;font-weight:900}
-        #pageAdminPositionLineup .plu-summary-table td{padding:9px 7px;border:1px solid #ff2525;background:#fff;font-weight:900;overflow-wrap:anywhere;line-height:1.35}
-        #pageAdminPositionLineup .plu-summary-table td:first-child,#pageAdminPositionLineup .plu-summary-table .plu-summary-label{background:#00ffff;color:#001caa;font-weight:950}
-        #pageAdminPositionLineup .plu-summary-table textarea{width:100%;min-height:60px;padding:8px;border:1px solid #ff2525;border-radius:5px;background:#00ffff;color:#001caa;font:900 17px/1.35 Arial,sans-serif;resize:vertical}
-        #pageAdminPositionLineup .plu-info-row{margin-top:10px;padding:11px;border:2px solid #ff2525;background:#fff}
-        #pageAdminPositionLineup .plu-info-row label{display:block;margin-bottom:7px;color:#001caa;font-size:15px;font-weight:950}
-        #pageAdminPositionLineup .plu-info-row textarea{display:block;width:100%;min-height:76px;padding:10px;border:2px solid #ff2525;border-radius:6px;background:#00ffff;color:#001caa;font:900 18px/1.4 Arial,sans-serif;resize:vertical}
-        #pageAdminPositionLineup .plu-info-note{margin:9px 0 0;color:#28435e;font-size:12px;font-weight:850}
-        #pageAdminPositionLineup .plu-updated{margin-top:9px;color:#28435e;text-align:right;font-size:12px;font-weight:850}
-        #pageAdminPositionLineup .plu-load{padding:20px;text-align:center;color:#a9eaff;font-weight:900}
-        @media(max-width:600px){#pageAdminPositionLineup .plu-panel{padding:10px}#pageAdminPositionLineup .plu-sheet{padding:8px}#pageAdminPositionLineup .plu-table{min-width:620px;font-size:13px}#pageAdminPositionLineup .plu-table th{font-size:12px;padding:7px 4px}#pageAdminPositionLineup .plu-table td{padding:7px 4px}#pageAdminPositionLineup .plu-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#pageAdminPositionLineup .plu-summary-item:nth-child(2){border-right:0}#pageAdminPositionLineup .plu-summary-item:nth-child(n+3){border-top:1px solid #ff2525}}
-      </style>
-      <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><span class="admin-portal-badge">📍 POSITION LINEUP</span></div>
-      <header class="plu-head"><div><h1 class="plu-title">📍 Position Lineup</h1><p class="plu-sub">View the current sheet lineup and edit its Info cell (D22).</p></div><button id="pluRefresh" class="plu-btn" type="button" onclick="loadAdminPositionLineup_(this)"><span class="plu-refresh-icon">⟳</span> Refresh</button></header>
-      <section class="plu-panel"><div id="pluStatus" class="plu-status" role="status" aria-live="polite">Loading Position Lineup…</div><div id="pluContent"><div class="plu-load">Loading the current sheet data…</div></div></section>
+      <style>#pluStatus:empty{display:none}#pluContent{width:100%;max-width:980px;margin:0 auto}#pluRefresh{background:#125268!important;color:white!important;border:1px solid #51b6c6;border-radius:8px;min-height:36px;font-weight:800;padding:7px 12px;cursor:pointer}#pluRefresh[disabled]{opacity:.7}#pluStatus{padding:12px;color:#103451!important}</style>
+      <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><button id="pluRefresh" type="button" onclick="loadAdminPositionLineup_(this)"><span>↻</span> Refresh</button></div>
+      <div id="pluStatus" role="status"></div><div id="pluContent"></div>
     </div>
-
     <div id="pageAdminGroupChat" class="screen-page relay-admin-screen">
       <style>
         #pageAdminGroupChat{gap:14px;color:#eaf4ff;font-weight:850}
@@ -6642,20 +6604,88 @@ function isRegisterReport(view) {
     function deleteAdminWhatsAppContact_(){var selected=Number(window.adminWhatsAppContactSelectedRow_||0),status=document.getElementById('wacFormStatus'),button=document.getElementById('wacDelete');if(!selected){status.textContent='Select a contact row first.';return;}if(!window.confirm('Delete this WhatsApp contact? Leave notifications may no longer reach this contact.'))return;button.disabled=true;button.textContent='Deleting…';requestAdminDutyRegister_('deleteAdminWhatsAppContact',{rowNumber:selected},function(res){button.textContent='Delete Selected';button.disabled=false;if(!res||res.status!=='success'){status.textContent=(res&&res.message)||'Could not delete this contact.';return;}clearAdminWhatsAppContactForm_();status.textContent='✓ '+(res.message||'Contact deleted.');loadAdminWhatsAppContacts_();});}
 
     function loadAdminPositionLineup_(button){
-      if(!isAshokAdminSession_()){showCustomAlert('Admin session expired. Please login again.');return;}
-      var refresh=button||document.getElementById('pluRefresh'),status=document.getElementById('pluStatus'),content=document.getElementById('pluContent'),icon=refresh&&refresh.querySelector('.plu-refresh-icon');
-      if(refresh){refresh.disabled=true;refresh.setAttribute('aria-busy','true');}if(icon)icon.classList.add('spinning');if(status)status.textContent='Loading current Position Lineup…';if(content)content.innerHTML='<div class="plu-load">Reading the live Position Lineup sheet…</div>';
-      requestAdminDutyRegister_('getAdminPositionLineup',{},function(res){if(refresh){refresh.disabled=false;refresh.removeAttribute('aria-busy');}if(icon)icon.classList.remove('spinning');if(!res||res.status!=='success'){if(status)status.textContent=(res&&res.message)||'Could not load Position Lineup.';if(content)content.innerHTML='';return;}renderAdminPositionLineup_(res);if(status)status.textContent='Current sheet loaded · '+(res.refreshedAt||'');});
+      if(!isAshokAdminSession_()){showCustomAlert('Admin session expired. Please login again.');return}
+      const refresh=document.getElementById('pluRefresh'),status=document.getElementById('pluStatus'),content=document.getElementById('pluContent');
+      if(refresh.disabled)return;
+      const editor=content.shadowRoot?.getElementById('pluInfo');
+      if(button&&editor&&editor.value!==editor.defaultValue&&!confirm('Discard unsaved Info and refresh the lineup?'))return;
+      refresh.disabled=true;refresh.setAttribute('aria-busy','true');
+      status.textContent='Loading Position Lineup…';content.hidden=true;
+      requestAdminDutyRegister_('getAdminPositionLineup',{},res=>{
+        refresh.disabled=false;refresh.removeAttribute('aria-busy');
+        if(res?.status!=='success'){status.textContent=res?.message||'Could not load the lineup. Please refresh.';return}
+        status.textContent='';renderAdminPositionLineup_(res);
+      });
     }
     function renderAdminPositionLineup_(data){
-      var content=document.getElementById('pluContent');if(!content)return;var columns=Array.isArray(data.columns)?data.columns:[],rows=Array.isArray(data.rows)?data.rows:[],summary=data.summary||{};
-      var html='<div class="plu-sheet"><div class="plu-sheet-title">'+escapeHtml(data.title||'DISTRIBUTION LIST')+'</div><div class="plu-date">'+escapeHtml(data.dateBanner||'-')+'</div><div class="plu-table-wrap" tabindex="0" aria-label="Scrollable Position Lineup table"><table class="plu-table"><thead><tr>'+columns.map(function(v){return '<th>'+escapeHtml(v||'')+'</th>';}).join('')+'</tr></thead><tbody>';
-      if(rows.length)html+=rows.map(function(row){return '<tr>'+columns.map(function(_,i){return '<td>'+escapeHtml((row&&row[i])||'')+'</td>';}).join('')+'</tr>';}).join('');else html+='<tr><td colspan="'+Math.max(columns.length,1)+'">No lineup entries found.</td></tr>';
-      html+='</tbody></table></div><div class="plu-table-wrap"><table class="plu-summary-table" aria-label="Position Lineup summary"><tbody><tr><td class="plu-summary-label">Available</td><td>'+escapeHtml(summary.available||'-')+'</td><td class="plu-summary-label">Stand By</td><td>'+escapeHtml(summary.standBy||'-')+'</td></tr><tr><td class="plu-summary-label">OFF Day</td><td colspan="3">'+escapeHtml(summary.offDay||'-')+'</td></tr><tr><td class="plu-summary-label">Leave</td><td colspan="3">'+escapeHtml(summary.leave||'-')+'</td></tr><tr><td class="plu-summary-label">Info</td><td colspan="3"><textarea id="pluInfo" maxlength="2000" placeholder="Type the Position Lineup info here">'+escapeHtml(data.infoCell||'')+'</textarea></td></tr></tbody></table></div>';
-      html+='<div class="plu-info-row"><div class="plu-info-note">Save updates only D22 in the POSITION LINEUP sheet. Preview and Operator portal code remain untouched.</div><div class="wac-actions"><button id="pluSave" class="plu-btn primary" type="button" onclick="saveAdminPositionLineupInfo_()">💾 Save Info</button><span id="pluSaveStatus" class="plu-status" role="status" aria-live="polite"></span></div></div><div class="plu-updated">Sheet refreshed: '+escapeHtml(data.refreshedAt||'')+'</div></div>';
-      content.innerHTML=html;
+      const host=document.getElementById('pluContent'),root=host.shadowRoot||host.attachShadow({mode:'open'});
+      const $=id=>root.getElementById(id),summary=data.summary||{};
+      root.innerHTML='<style>*{box-sizing:border-box}:host{font:700 16px/1.4 "Segoe UI",Arial,sans-serif;color:#123246;display:block}:host([hidden]){display:none}table{width:100%;border-spacing:0;table-layout:fixed;background:#112e42;color:white;border-radius:0 0 11px 11px;overflow:hidden;font-size:clamp(12px,3.55vw,16px);border:1px solid #577382}caption{background:#d9edeb;color:#122d32;font-size:1.08em;padding:11px 4px;border-radius:11px 11px 0 0}th,td{text-align:center;padding:9px 2px;border-right:1px solid #587283;border-bottom:1px solid #587283;overflow-wrap:anywhere}th{font-size:.94em;background:#214959}td:last-child,th:last-child{border-right:none}tr:last-child td{border-bottom:none}.name{text-align:left;padding-left:5px}.label{background:cyan;color:#001622}.date{font-size:.93em;font-variant-numeric:tabular-nums}.due{color:#ffff00}.day{color:#48bcff}.shift{color:#34ff51}section,dialog{padding:15px;background:#fff;border:1px solid #c6dbdc;border-radius:14px;color:#123246}section{margin-top:14px}.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}label{font-size:19px}small{font-size:13px;color:#526b7a}textarea{font:500 16px/1.45 "Segoe UI",Arial,sans-serif;width:100%;resize:vertical;display:block;margin:9px 0 12px;padding:11px;border:1px solid #91b6b4;border-radius:9px;color:#102d44;background:#f6fbfa}textarea:focus{outline:2px solid #008274}button{border-radius:9px;font:inherit;cursor:pointer;flex:1;padding:11px 5px;background:#e8f0f2;color:#16354b;border:1px solid transparent}#clear{background:#fff2f3;color:#951f34;border-color:#edb8bf}#save,#yes{background:#006f60;color:white;flex:1.6}button:disabled{opacity:.65;cursor:default}#notice:not(:empty){margin-top:9px;font-size:14px}dialog{width:min(92vw,380px);padding:21px}dialog::backdrop{background:#051a2bbb}h3{margin:0}p{font-weight:500}button[aria-busy]::before{content:"";display:inline-block;border:2px solid #fff;border-right-color:transparent;border-radius:50%;width:13px;height:13px;margin-right:8px;animation:plu 0.7s linear infinite}@keyframes plu{to{transform:rotate(360deg)}}</style>'+
+        '<table aria-label="Position Lineup"><caption></caption><colgroup>'+[23,22,10,25,11,9].map(n=>'<col style="width:'+n+'%">').join('')+'</colgroup>'+
+        '<thead><tr><th>Position</th><th>Name</th><th>Due</th><th>Last Date</th><th>Day</th><th>Shf</th></tr></thead><tbody></tbody></table>'+
+        '<section><div class="row"><label for="pluInfo">Info</label><small id="count"></small></div>'+
+        '<textarea id="pluInfo" rows="3" maxlength="2000" placeholder="Enter a message for the team"></textarea>'+
+        '<div class="actions"><button id="clear">Clear</button><button id="save">Save Info</button></div><div id="notice" role="status"></div></section>'+
+        '<dialog aria-labelledby="question"><h3 id="question"></h3><p id="prompt"></p><div class="actions"><button id="cancel" autofocus>Cancel</button><button id="yes">Confirm</button></div></dialog>';
+      const banner=String(data.dateBanner||'-').replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]+\b/i,'$1');
+      const m=banner.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      const key=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+      const shift=typeof portalData!=='undefined'&&portalData?.scheduleLookup?.[key]?.r3;
+      root.querySelector('caption').textContent=banner+(!/shift/i.test(banner)&&/^[ABC]$/i.test(shift)?' | R3 Shift: '+shift:'');
+      const body=root.querySelector('tbody');
+      function cell(row,text,cls='',span=1){
+        const td=row.insertCell();td.className=cls;td.colSpan=span;
+        const value=String(text??'').trim()||'-';
+        if(cls==='date'&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(value))td.append(value.slice(0,-4),document.createElement('wbr'),value.slice(-4));
+        else td.textContent=value;
+      }
+      for(const row of data.rows||[]){
+        const tr=body.insertRow(),raw=String(row[1]||'').trim();
+        cell(tr,row[0],'label');
+        const fields=row.length>=6?row.slice(1,6):raw.split(/\s+[-–—]\s+/);
+        if(fields.length===1){fields.push('-','-','-','-')}
+        if(fields.length!==5){cell(tr,raw,'name',5);continue}
+        fields.forEach((v,i)=>cell(tr,v,['name','due','date','day','shift'][i]));
+      }
+      if(!body.rows.length)cell(body.insertRow(),'No position rows available','',6);
+      const tr=body.insertRow();
+      cell(tr,'Available','label');cell(tr,summary.available);cell(tr,'Stand By','label',2);cell(tr,summary.standBy,'',2);
+      for(const [name,value] of [['OFF Day',summary.offDay],['Leave',summary.leave]]){
+        const r=body.insertRow();cell(r,name,'label');cell(r,value,'name',5)
+      }
+      const input=$('pluInfo'),dialog=root.querySelector('dialog'),refresh=document.getElementById('pluRefresh');
+      input.defaultValue=input.value=data.infoCell||'';
+      function update(){
+        $('count').textContent=input.value.length+' / 2000';
+        $('notice').textContent=input.value!==input.defaultValue?'Unsaved changes':'';
+        $('clear').disabled=!input.value.length;
+      }
+      input.oninput=update;update();
+      $('clear').onclick=()=>{input.value='';update();input.focus()};
+      $('cancel').onclick=()=>dialog.close();
+      $('save').onclick=()=>{
+        const empty=!input.value.trim();
+        $('question').textContent=empty?'Clear saved Info?':'Save Info?';
+        $('prompt').textContent=empty?'This will remove the saved message from Position Lineup.':'This will replace the current Position Lineup message.';
+        $('yes').textContent=empty?'Clear Info':'Save Info';dialog.showModal()
+      };
+      $('yes').onclick=()=>{
+        dialog.close();if(!isAshokAdminSession_()){showCustomAlert('Please sign in again.');return}
+        const b=$('save');
+        if(b.disabled)return;
+        b.disabled=refresh.disabled=input.disabled=$('clear').disabled=true;
+        b.textContent='Saving…';b.setAttribute('aria-busy','true');$('notice').textContent='';
+        requestAdminDutyRegister_('saveAdminPositionLineupInfo',{info:input.value.trim()},res=>{
+          b.disabled=refresh.disabled=input.disabled=false;b.removeAttribute('aria-busy');b.textContent='Save Info';
+          if(res?.status==='success'){
+            input.defaultValue=input.value=res.info??input.value.trim();update();
+            $('notice').textContent=input.value?'✓ Info saved.':'✓ Info cleared.';
+          }else{update();$('notice').textContent=res?.message||'Save failed. Please try again.'}
+        })
+      };
+      host.hidden=false;
     }
-    function saveAdminPositionLineupInfo_(){var input=document.getElementById('pluInfo'),button=document.getElementById('pluSave'),status=document.getElementById('pluSaveStatus');if(!input||!button)return;var info=input.value.trim();button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Saving…';if(status)status.textContent='Saving only to cell D22…';requestAdminDutyRegister_('saveAdminPositionLineupInfo',{info:info},function(res){button.disabled=false;button.removeAttribute('aria-busy');button.textContent='💾 Save Info';if(!res||res.status!=='success'){if(status)status.textContent=(res&&res.message)||'Could not save Info.';return;}input.value=res.info||'';if(status)status.textContent='✓ '+(res.message||'Info saved.');var pageStatus=document.getElementById('pluStatus');if(pageStatus)pageStatus.textContent='Info saved to D22 · '+new Date().toLocaleString();});}
+
 
     function loadAdminGroupChat_(button){
       if(!isAshokAdminSession_()){showCustomAlert('Admin session expired. Please login again.');return;}
