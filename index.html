@@ -1472,6 +1472,7 @@
             <p>Apply for PL, SL, CL, or C/Off</p>
           </div>
         </div>
+<div id="btnUpcomingCalendar" role="button" tabindex="0" hidden style="display:none!important" class="menu-item-btn"><div class="menu-item-icon">🗓️</div><div class="menu-item-info"><h4>Upcoming Leave Calendar</h4><p>Leave dates, weekly OFF, available strength and OT</p></div></div>
 <div id="btnHolidayList" class="menu-item-btn" onclick="openMenuAction('holidayList')">
           <div class="menu-item-icon">🏢</div>
           <div class="menu-item-info">
@@ -11848,22 +11849,24 @@ let previous=ist();setInterval(()=>{if(page.classList.contains('active')&&auth()
  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:12px 0}
  .cal button{padding:8px 0;font-size:15px;border:0;min-height:40px}
  .cal b{font-size:12px}.cal button[aria-pressed=true]{outline:2px solid #0a3249;outline-offset:0}
- .n0{color:#075744;background:#d5f4e6}.n1{color:#654800;background:#ffefae}.n2{color:#903700;background:#ffd0a6}.n3{color:#981622;background:#ffcdd2}
+ .n0{color:#35495a;background:#edf1f4}.n1{color:#005433;background:#a8edc4}.n2{color:#513800;background:#ffe452}.n3{color:#fff;background:#bb1b32}
  .legend{display:flex;gap:5px;flex-wrap:wrap;font-size:13px;font-weight:700}.legend span{padding:4px;border-radius:5px}
  .detail{padding:11px 0;border-top:1px solid #d4e4e5;margin-top:9px;overflow-wrap:anywhere}
  .note{background:#fff7da;border:1px solid #eec664;padding:12px;margin:8px 0;border-radius:11px}
  .review{max-height:46dvh;overflow:auto}
  label{display:block;margin:12px 0;font-weight:650}select,input[type=number]{width:100%;font-size:16px;margin-top:4px}
- </style>`;
+ .waiting{color:#075d54;font-weight:700;padding:10px 0;display:inline-flex;align-items:center;gap:7px}.waiting::before{content:"";width:14px;height:14px;display:inline-block;border:2px solid #a8d6d0;border-top-color:#006d60;border-radius:50%;animation:leaveSpin .7s linear infinite}button.waiting{padding:9px;opacity:1}#refreshNote{color:#8c3700}@keyframes leaveSpin{to{transform:rotate(360deg)}}</style>`;
  function mount(n){const r=n.attachShadow({mode:'open'});r.innerHTML=styles+'<div></div>';return r.querySelector('div')}
  const card=mount(host),hint=mount(slot),wrap=mount(modalHost);
  wrap.innerHTML='<dialog aria-labelledby="upTitle"></dialog>';
  const dlg=wrap.querySelector('dialog'),menu=document.createElement('button');
  menu.className='admin-menu-item';menu.type='button';
- menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">📅</span><span class="admin-menu-text"><span class="admin-menu-title">Upcoming Leave Control</span><span class="admin-menu-desc">Dashboard visibility and number of days</span></span><span class="admin-menu-arrow">›</span>';
+ menu.innerHTML='<span class="admin-menu-num"></span><span class="admin-menu-icon">📅</span><span class="admin-menu-text"><span class="admin-menu-title">Upcoming Leave Control</span><span class="admin-menu-desc">Welcome card, menu and number of days</span></span><span class="admin-menu-arrow">›</span>';
  el('adminMenuGrid').append(menu);
- host.hidden=slot.hidden=true;
- let cancelReview=null,visit=0,load=0,check=0,settings=0,debounce,last='',locked=false;
+ const tile=el('btnUpcomingCalendar');
+ function showTile(on){tile.hidden=!on;tile.style.setProperty('display',on?'flex':'none','important')}
+ showTile(false);host.hidden=slot.hidden=true;
+ let cancelReview=null,visit=0,load=0,check=0,settings=0,debounce,locked=false;
  const user=()=>currentUserType(),active=id=>el(id).classList.contains('active');
  const validUser=()=>/^(ashok|goutam|kamal|skkamal|koushik|prakash|rintu|santu|sougata|sudhansu|tarun)$/.test(user().replace(/[^a-z]/g,''));
  const esc=v=>escapeHtml(String(v)),fmt=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',weekday:'short',timeZone:'UTC'});
@@ -11880,15 +11883,19 @@ let previous=ist();setInterval(()=>{if(page.classList.contains('active')&&auth()
   const id=++settings;open('Upcoming Leave Control','<p>Loading…</p>');
   try{
    const {config}=await api('settings');if(id!==settings||!dlg.open)return;
-   open('Upcoming Leave Control','<label><input type="checkbox" id="enabled"> Show on Operator Dashboard</label><label>Days including today<select id="days"><option value="7">7 days</option><option value="15">15 days</option><option value="30">30 days</option><option value="custom">Custom days</option></select></label><input aria-label="Custom days" id="custom" type="number" min="1" step="1"><small>Leave Register entries only. Leave Entry warnings stay active even when the dashboard card is hidden.</small><button class="primary full" id="save">Save settings</button><p role="status"></p>');
+   open('Upcoming Leave Control','<label><input type="checkbox" id="enabled"> Show below Welcome</label><label><input type="checkbox" id="menuMode"> Show in Menu</label><small>Menu location · Leave &amp; calendar → Upcoming Leave Calendar. Select either, both or neither.</small><label>Days including today<select id="days"><option value="7">7 days</option><option value="15">15 days</option><option value="30">30 days</option><option value="custom">Custom days</option></select></label><input aria-label="Custom days" id="custom" type="number" min="1" step="1"><small>Leave Register entries only. Leave Entry warnings stay active even when the dashboard card is hidden.</small><button class="primary full" id="save">Save settings</button><p role="status"></p>');
    const $=k=>dlg.querySelector('#'+k);
-   $('enabled').checked=config.enabled;$('days').value=[7,15,30].includes(config.days)?String(config.days):'custom';$('custom').value=config.days;
+   $('enabled').checked=config.enabled;$('menuMode').checked=!!config.menu;$('days').value=[7,15,30].includes(config.days)?String(config.days):'custom';$('custom').value=config.days;
    $('days').onchange=()=>{$('custom').hidden=$('days').value!=='custom'};$('days').onchange();
    $('save').onclick=async()=>{
     const b=$('save'),msg=dlg.querySelector('p'),days=Number($('custom').hidden?$('days').value:$('custom').value);
     if(!Number.isSafeInteger(days)||days<1){msg.textContent='Enter a positive whole number.';return}
     b.disabled=true;b.textContent='Saving…';
-    try{await api('save',{enabled:$('enabled').checked?'1':'0',days});msg.textContent='Settings saved.'}
+    try{
+     const menuMode=$('menuMode').checked;
+     const result=await api('save',{enabled:$('enabled').checked?'1':'0',menu:menuMode?'1':'0',days});
+     remember(result.config);cache=null;card.replaceChildren();msg.textContent=result.config.menu===undefined?'Update Code.gs and deploy the new version to enable menu settings.':'Settings saved.';
+    }
     catch(e){msg.textContent=e.message}finally{b.disabled=false;b.textContent='Save settings'}
    }
   }catch(e){if(id===settings&&dlg.open)dlg.querySelector('p').textContent=e.message}
@@ -11915,30 +11922,86 @@ let previous=ist();setInterval(()=>{if(page.classList.contains('active')&&auth()
     const n=data.leave[d]?.length||0;
     cells+=d<data.start||d>data.end?'<span></span>':'<button data-day="'+d+'" class="n'+Math.min(3,n)+'" aria-label="'+fmt(d)+', '+n+' on leave" aria-pressed="'+(d===selected)+'">'+Number(d.slice(-2))+'</button>'
    }
-   open('Leave calendar','<small>'+fmt(data.start)+' – '+fmt(data.end)+'</small><div class="row"><button aria-label="Previous month" id="prev" '+(month<=data.start?'disabled':'')+'>◀</button><b>'+title+'</b><button id="next" aria-label="Next month" '+(next>data.end?'disabled':'')+'>▶</button></div><div class="cal">'+cells+'</div><div class="legend"><span class="n0">No leave</span><span class="n1">1 on leave</span><span class="n2">2 on leave</span><span class="n3">3+ on leave</span></div>'+detail(day(data,selected))+'<small>Minimum strength 7 · Estimated from leave and weekly OFF.</small>');
+   open('Upcoming Leave Calendar','<small>'+fmt(data.start)+' – '+fmt(data.end)+'</small><div class="row"><button aria-label="Previous month" id="prev" '+(month<=data.start?'disabled':'')+'>◀</button><b>'+title+'</b><button id="next" aria-label="Next month" '+(next>data.end?'disabled':'')+'>▶</button></div><div class="cal">'+cells+'</div><div class="legend"><span class="n0">No leave</span><span class="n1">1 on leave</span><span class="n2">2 on leave</span><span class="n3">3+ on leave</span></div>'+detail(day(data,selected))+'<small>Minimum strength 7 · Estimated from leave and weekly OFF.</small>');
    const move=d=>{selected=d<data.start?data.start:d;month=selected.slice(0,7)+'-01';draw()};
    dlg.querySelector('#prev').onclick=()=>move(prev);dlg.querySelector('#next').onclick=()=>move(next);
    dlg.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>move(b.dataset.day))
   }
   draw()
  }
- async function refresh(){
-  if(!active('pageDashboard')||!validUser())return;
-  const id=++load,u=user();
-  if(!card.innerHTML)card.innerHTML='<section><b>Upcoming Leave</b><small>Checking Leave Register…</small></section>';
-  if(last!=='hidden')host.hidden=false;
-  try{
-   const d=await api('board');if(id!==load||user()!==u||!active('pageDashboard'))return;
-   last=d.config.enabled?'visible':'hidden';host.hidden=!d.config.enabled;
-   if(host.hidden){card.replaceChildren();return}
-   const dates=Object.keys(d.leave).sort();
-   card.innerHTML='<section><div class="row"><h3>Upcoming Leave</h3><button id="reload" aria-label="Refresh leave">↻ Refresh</button></div><small>'+d.config.days+' days · '+fmt(d.start)+' – '+fmt(d.end)+'</small>'+
+ const prefKey='r3.leave.display.v2';
+ let prefs={enabled:true,menu:false},cache=null,flight=null,owner='',onBoard=false,failed=false;
+ try{const p=JSON.parse(localStorage.getItem(prefKey));if(typeof p?.enabled==='boolean')prefs=p}catch(e){}
+ function remember(c){
+  prefs={enabled:!!c.enabled,menu:!!c.menu};
+  try{localStorage.setItem(prefKey,JSON.stringify(prefs))}catch(e){}
+ }
+ const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+ const label=tile.querySelector('p'),normal=label.textContent;
+ function calendarNow(){
+  if(!active('pageDashboard')||owner!==user())return;
+  if(cache){calendar(cache,cache.start);return}
+  open('Upcoming Leave Calendar','<div id="wait" role="status" class="waiting">Loading upcoming leave…</div>');
+  refresh()
+ }
+ tile.onclick=calendarNow;
+ tile.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();calendarNow()}};
+ function paintBoard(d){
+  if(!prefs.enabled){card.replaceChildren();return}
+  const dates=Object.keys(d.leave).sort();
+  card.innerHTML='<section><div class="row"><h3>Upcoming Leave</h3><button id="reload" aria-label="Refresh leave">↻ Refresh</button></div><small id="refreshNote" role="status" hidden></small><small>'+d.config.days+' days · '+fmt(d.start)+' – '+fmt(d.end)+'</small>'+
     (dates.length?dates.slice(0,3).map(k=>{const x=day(d,k);return '<button class="item line" data-date="'+k+'"><span class="mark n'+Math.min(3,x.leave.length)+'">'+k.slice(8)+' '+new Date(k).toLocaleString('en-GB',{month:'short',timeZone:'UTC'})+'</span><div><div class="names">'+names(x.leave)+'</div><small class="'+(x.ot?'hot':'good')+'">'+(x.unknown?'Strength unavailable':x.available+' available · OT '+x.ot)+'</small></div>›</button>'}).join(''):'<p class="good">No registered leave in this period.</p>')+
     '<button class="primary full" id="calendar">View full calendar'+(dates.length>3?' · '+dates.length+' leave dates':'')+'</button></section>';
    card.querySelector('#reload').onclick=refresh;card.querySelector('#calendar').onclick=()=>calendar(d,d.start);
    card.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>calendar(d,b.dataset.date))
-  }catch(e){if(id===load&&last!=='hidden'){card.innerHTML='<section>Upcoming Leave unavailable. <button>Retry</button></section>';card.querySelector('button').onclick=refresh}}
+
  }
+ function status(loading){
+  host.hidden=!prefs.enabled;showTile(prefs.menu);
+  label.textContent=failed?(cache?'Last update failed · Showing previous data':'Could not load · Tap to retry'):loading?(cache?'Updating calendar…':'Loading upcoming leave…'):normal;
+  if(!prefs.enabled)return;
+  if(!cache){
+   card.innerHTML='<section><h3>Upcoming Leave</h3>'+(failed?'<small role="status">Could not load leave data.</small><button>Retry</button>':'<div class="waiting" role="status">Loading upcoming leave…</div>')+'</section>';
+   if(failed)card.querySelector('button').onclick=refresh;
+   return
+  }
+  const b=card.querySelector('#reload');
+  b.disabled=loading;b.classList.toggle('waiting',loading);
+  b.textContent=loading?'Updating…':failed?'↻ Retry':'↻ Refresh';
+  b.setAttribute('aria-label',b.textContent);
+  const note=card.querySelector('#refreshNote');
+  note.hidden=!failed;note.textContent=failed?'Update failed. Showing the last loaded data.':'';
+ }
+ function refresh(){
+  if(!active('pageDashboard')||!validUser())return;
+  const u=user();
+  if(owner!==u||cache&&cache.today!==today()){
+   owner=u;cache=null;flight=null;card.replaceChildren();++load;
+  }
+  if(flight)return flight;
+  const id=++load;
+  failed=false;status(true);
+  const valid=()=>id===load&&user()===u&&active('pageDashboard');
+  flight=api('board').then(d=>{
+   if(!valid())return;
+   const changed=JSON.stringify(cache)!==JSON.stringify(d);
+   remember(d.config);cache=d;
+   if(changed)paintBoard(d);
+   status(false);
+   if(dlg.open&&dlg.querySelector('#wait')){
+    if(prefs.menu)calendar(d,d.start);else dlg.close()
+   }
+  }).catch(()=>{
+   if(!valid())return;
+   failed=true;status(false);
+   if(dlg.open&&dlg.querySelector('#wait')){
+    open('Upcoming Leave Calendar','<p>Could not load leave data.</p><button id="retry">Retry</button>');
+    dlg.querySelector('#retry').onclick=calendarNow;
+   }
+  }).finally(()=>{if(id===load)flight=null});
+  return flight
+ }
+
  const input=()=>({start:el('uiLeaveFrom').value,end:el('uiLeaveTo').value});
  function review(data){
   const result=[];
@@ -11994,9 +12057,14 @@ let previous=ist();setInterval(()=>{if(page.classList.contains('active')&&auth()
  }
  for(const id of ['uiLeaveFrom','uiLeaveTo'])el(id).addEventListener('change',changed);
  function route(page){
-  if(cancelReview)cancelReview();++visit;++load;++check;++settings;clearTimeout(debounce);dlg.close();slot.hidden=host.hidden=true;
-  card.replaceChildren();hint.replaceChildren();last='';
-  if(page==='pageDashboard')refresh();
+  const dash=page==='pageDashboard'&&validUser();
+  if(dash&&onBoard&&owner===user()){refresh();return}
+  onBoard=dash;
+  if(cancelReview)cancelReview();++visit;++load;++check;++settings;clearTimeout(debounce);
+  flight=null;dlg.close();slot.hidden=true;hint.replaceChildren();
+  if(!dash){host.hidden=true;showTile(false)}
+  if(page==='pageLogin'||owner!==user()){owner='';cache=null;card.replaceChildren()}
+  if(dash)refresh();
   if(page==='pageLeaveEntry')changed()
  }
  window.r3Upcoming={route,refresh,beforeSubmit};
