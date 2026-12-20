@@ -9488,7 +9488,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     <div id="bootLog" role="log" aria-live="polite"></div>
     <div class="bootChoices">
       <button>Today's duty</button><button>Tomorrow's duty</button><button>Yesterday's duty</button>
-      <button>Repeated duty</button><button>This month's duties</button><button>Submission status</button>
+      <button>Upcoming Leave</button><button>My OT Status</button><button>OT Queue</button><button>Repeated duty</button><button>This month's duties</button><button>Submission status</button>
     </div>
     <form id="bootForm">
       <input id="bootQuestion" maxlength="180" autocomplete="off" aria-label="Duty question" placeholder="Ask about your duty…">
@@ -9937,6 +9937,183 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
   }
 
 
+  function planningRange(q,today){
+    const err={error:'Please enter a valid date or range in DD/MM/YYYY format.'};
+    const n=q.match(/\b(next|coming|upcoming|agami|asanta|aasanta|last|past|gata)\s+(\d+)\s*(?:days?|dina|din|দিন|दिन|dino)\b/);
+    if(n){
+      const v=Number(n[2]);if(v<1||v>3650)return err;
+      return /last|past|gata/.test(n[1])?{start:day(today,1-v),end:today}:{start:today,end:day(today,v-1)}
+    }
+    const dates=q.match(/\d+[./-]\d+[./-]\d+/g)||[];
+    if(dates.some(d=>!readDate(d)))return err;
+    const period=dutyPeriod(q,today);
+    if(period)return period;
+    if(dates.length>1)return err;
+    const specific=readDate(q);
+    const single=d=>d?{start:d,end:d}:err;
+    if(specific)return single(specific);
+    if(/\d+[.\/-]\d+/.test(q))return err;
+    const week=q.match(/\b(this|next|last|current|coming)\s+week\b/);
+    if(week){
+      const start=day(monday(today),week[1]==='last'?-7:/next|coming/.test(week[1])?7:0);
+      return {start,end:day(start,6)}
+    }
+    const weekday=q.match(/\b(mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?\b/);
+    if(weekday){
+      let delta=(['sun','mon','tue','wed','thu','fri','sat'].indexOf(weekday[1])-new Date(today).getUTCDay()+7)%7;
+      if(!delta&&/\bnext\b/.test(q))delta=7;
+      return single(day(today,delta))
+    }
+    if(/\bday after tomorrow\b/.test(q))return single(day(today,2));
+    if(/\btomorrow\b/.test(q))return single(day(today,1));
+    if(/\byesterday\b/.test(q))return single(day(today,-1));
+    if(/\btoday\b/.test(q))return single(today);
+    const matches=findMonths(q.split(/[^a-z]+/));
+    const year=q.match(/\b20\d\d\b/)?.[0];
+    if(matches.length>1)return err;
+    if(matches.length||/\b(this|current|next|last) month\b/.test(q)){
+      let y=Number(year||today.slice(0,4)),mo=matches[0]??(+today.slice(5,7)-1);
+      if(!matches.length)mo+=q.includes('next month')?1:q.includes('last month')?-1:0;
+      const start=iso(new Date(Date.UTC(y,mo,1))),end=iso(new Date(Date.UTC(y,mo+1,0)));
+      const number=q.replace(/\b20\d\d\b/g,'').match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/);
+      if(number&&matches.length)return single(readDate(number[1]+'/'+(mo+1)+'/'+y));
+      return {start,end}
+    }
+    if(year)return {start:year+'-01-01',end:year+'-12-31'};
+    if(/\b(?:month|week|date)\b/.test(q)&&!/\b(?:which|what|next|last)\b/.test(q))return err;
+    return null
+  }
+  async function planningAnswer(q,op,lang,raw){
+    const original=lower(raw);
+    if(/[\u0b00-\u0b7f]/.test(original)){
+      lang='od';
+      q=q.replace(/[୦-୯]/g,d=>String(d.charCodeAt(0)-0xb66)).replace(/ଛୁଟିରେ|ଛୁଟି|ଲିଭ୍?/g,' leave ').replace(/ଓଟି|ଓଭରଟାଇମ/g,' ot ').replace(/ଆସନ୍ତାକାଲି|କାଲି/g,' tomorrow ').replace(/ଆଜି/g,' today ').replace(/ମୋର|ମୋ/g,' my ').replace(/କିଏ/g,' kie ').replace(/ଲାଗିବ/g,' lagiba ').replace(/ପାଳି/g,' turn ');
+    }
+    if(lang==='en'&&/\b(kie|paali|lagiba|nele|kariba|mora)\b/.test(q))lang='od';
+    q=q.replace(/\bo[. ]?t[.]?(?=\s|$|[?!])|\bover ?time\b|ओवरटाइम|ওভারটাইম|\bot(?:ra|re|ta|er)\b/g,' ot ')
+      .replace(/\bleav(?:e|es|ere|era|ete|er)\b|\bchh?ut+ee\b/g,' leave ')
+      .replace(/अगले|আগামী|আগামি/g,' next ').replace(/\b(agami|asanta|aasanta)\s+(week|month)\b/g,'next $2')
+      .replace(/আগামি সপ্তাহ|अगले सप्ताह/g,' next week ').replace(/\s+/g,' ').trim();
+    q=q.replace(/\b(upcomming|upcomng|upcomin)\b/g,'upcoming').replace(/\b(agla|agle|agami|asanta|aasanta|next)\s+(saptaha|saptah|soptaho|hafte|हफ़्ते|सप्ताह|সপ্তাহে?)\b/g,'next week').replace(/\b(next|agami|asanta|aasanta)\s+(masa|maasa|mahina|mas|mashe)\b/g,'next month');
+    const ot=/\bot\b/.test(q),leave=/\bleave\b/.test(q);
+    const strength=/\b(available|availability)\b.*\b(operator|operators|staff|jana|team)\b|\b(kete|kitne|koto)\b.*\bavailable\b/.test(q)||/\b(strength|manpower|shortage|available operators|available strength|kete jana available|ot required|ot needed|ot lagiba)\b|कमी|প্রয়োজন/.test(q);
+    const demand=ot&&/\b(required|need|needed|lagiba|lagibo|lagbe|lagega|chahiye|shortage|requirement|darkar|dorkar|how many ot.*(?:tomorrow|today))\b|लगेगा|चाहिए|লাগবে/.test(q);
+    const weekly=/\b(off day|weekly off)\b/.test(q)&&/\b(who|kie|kaun|kar|ke|list|team|upcoming)\b|कौन|কে/.test(q);
+    if(!ot&&!leave&&!strength&&!weekly)return null;
+    const ix={en:0,od:1,hi:2,bn:3,hindi:4,bengali:5}[lang]||0;
+    const t=(...a)=>a[ix]||a[0];
+    const labels={
+      off:t('Weekly OFF','Weekly OFF','Weekly OFF','Weekly OFF','साप्ताहिक छुट्टी','সাপ্তাহিক ছুটি'),
+      leave:t('Leave','Leave','Chhutti','Chhuti','छुट्टी','ছুটি'),
+      available:t('Available','Available','Available','Available','उपलब्ध','উপস্থিতি'),
+      ot:t('Estimated OT','Anumanika OT','Anumanit OT','Sambhabyo OT','अनुमानित OT','সম্ভাব্য OT'),
+      none:t('None','Kehi nahin','Koi nahi','Keu nei','कोई नहीं','কেউ নেই'),
+      pending:t('Pending','Pending','Pending','Pending','बाकी','বাকি'),
+      completed:t('Completed','Completed','Completed','Completed','पूरा हुआ','সম্পন্ন'),
+      lapsed:t('Lapsed','Lapse','Lapse','Lapse','लैप्स','বাতিল')
+    };
+    const choose=(a)=>a.join(', ')||labels.none;
+    const restricted='This section is disabled by the supervisor.';
+    if(!portalData?.security||window.operatorAppLockActive_)return 'Please wait for dashboard sync or sign in again.';
+    if(/\b(?:delete|edit|swap|withdraw|submit|save|cancel|approve|change my|apply for)\b/.test(original)&&!/\b(if|suppose|what if|jadi|jodi|agar)\b/.test(original))return 'Relay 3 AI Assistant is read-only. Use the relevant portal menu for changes.';
+    const engine=relayOTEngine_(),actor=engine.team.find(n=>lower(n)===lower(op).replace(/[^a-z]/g,'').replace(/^skkamal$/,'kamal'));
+    if(!actor)return restricted;
+    const aliases=['अशोक|অশোক','गौतम|গৌতম','कौशिक|কৌশিক','प्रकाश|প্রকাশ','रिंटू|রিন্টু','संतू|সান্টু|সন্তু','कमल|কামাল|কমল','सौगत|সৌগত','सुधांशु|সুধাংশু','तरुण|তরুণ'];
+    const names=engine.team.filter((n,i)=>new RegExp('\\b'+n+'(?:ra|ro|er|r)?\\b|'+aliases[i],'i').test(original.replace(/sudhanshu/g,'sudhansu')));
+    const self=/\bmy\b/.test(q)||/\b(my|mine|mora|mo|mu|meri|mera|maine|mere|amar|ami|me|i)\b|मेरा|मेरी|मुझे|আমার|আমি/.test(original);
+    const wantsPersonal=names.length?names:self?[actor]:[];
+    const today=todayIST(),range=planningRange(q,today);
+    if(range?.error)return range.error;
+    if(leave&&!ot&&!strength&&!weekly&&(
+      /\b(balance|application|approval|withdrawn|history|taken|used|applied|approved|rejected|pending)\b/.test(original)||
+      (range&&range.end<today&&!names.some(n=>n!==actor)))){
+      if(/\b(application|approval|balance|pending|applied|approved|rejected|withdrawn)\b/.test(original))return 'For leave balance and application status, open Leave Entry → Show Leave Details. Upcoming Leave uses the Leave Register.';
+      return null
+    }
+    if(ot&&/\b(salary|money|payment|amount|wages|rate|paisa|tanka|hours?|hourly)\b/.test(original))return 'OT pay and hours are unavailable in My OT Status. I can show queue position and recorded turns.';
+    if(leave&&/\b(reason|why|karana|kyun|keno)\b|क्यों|কেন/.test(original))return 'Leave reasons are private. I can show registered dates and staffing only.';
+    const lines=[],period=(a,b)=>a===b?display(a):display(a)+' – '+display(b);
+    const get=(action,extra={})=>new Promise(resolve=>postSougataLetterRequest_(action,{name:op,authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY)||'',...extra},resolve));
+    const hypothetical=/\b(if|suppose|jadi|jodi|agar|nele|neli|after my|nile)\b|अगर|यदि|যদি/.test(original);
+    const futureOT=ot&&range&&range.start>today;
+    const askLeave=leave||strength||weekly||demand||futureOT||ot&&range?.start===today&&range?.end===today;
+    const askQueue=ot&&!demand&&!strength&&(!leave||/\b(priority|queue|status|pending|turn|paali|pali|history)\b/.test(q));
+    const [board,state]=await Promise.all([askLeave?get('r3Upcoming',{op:'board'}):null,askQueue?get('relayOTPersonal'):null]);
+    if(user()!==op||window.operatorAppLockActive_)return 'Report access changed. Please refresh.';
+    if(askLeave){
+      if(board?.status!=='success')lines.push('Upcoming Leave unavailable. Please retry.');
+      else if(!board.config.enabled&&!board.config.menu)lines.push(restricted);
+      else {
+        let a=range?.start||board.start,b=range?.end||board.end;
+        if(!range&&(hypothetical||demand||strength||weekly||/\b(who|kie|kaun|ke)\b|कौन|কে/.test(q)&&!/\b(upcoming|coming|next|agami)\b/.test(q)))b=a;
+        if(a<board.start||b>board.end)lines.push(t('Calendar range','Calendar re data','Calendar ki range','Calendar range','कैलेंडर अवधि','ক্যালেন্ডারের সময়সীমা')+' · '+period(board.start,board.end));
+        a=a<board.start?board.start:a;b=b>board.end?board.end:b;
+        if(a<=b){
+          const targets=(!hypothetical&&!weekly&&leave)?wantsPersonal:[];
+          const dates=Object.keys(board.leave).filter(d=>d>=a&&d<=b&&(!targets.length||targets.some(n=>board.leave[d].includes(n)))).sort();
+          const allDays=weekly||strength||demand||hypothetical;
+          const list=allDays?[]:dates;
+          if(allDays){for(let d=a;d<=b&&list.length<62;d=day(d,1))list.push(d)}
+          lines.push(period(a,b)+(a!==b?'\n'+(targets.length?targets.join(', '):'Leave Register')+' · '+dates.length+' '+t(dates.length===1?'leave date':'leave dates','dina leave','din chhutti','din chhuti','दिन छुट्टी','দিন ছুটি'):''));
+          if(a===b&&targets.length&&!hypothetical)for(const n of targets)lines.push(n+' · '+((board.leave[a]||[]).includes(n)?labels.leave:t('No registered leave','Leave entry nahin','Chhutti nahi','Chhuti nei','छुट्टी दर्ज नहीं','ছুটি নেই')));
+          if(a===b&&!list.length)list.push(a);
+          if(!list.length&&!targets.length)lines.push(t('No registered leave.','Leave Register re entry nahin.','Koi chhutti darj nahi hai.','Kono chhuti nei.','कोई छुट्टी दर्ज नहीं है।','কোনো ছুটি নথিভুক্ত নেই।'));
+          const nextOnly=/\b(next leave|next chuti|kebe|when is|kab|kobe)\b/.test(original)&&targets.length;
+          
+          for(const d of list.slice(0,nextOnly?1:62)){
+            const x=window.r3Upcoming.day(board,d);
+            const title=(a===b?'':display(d)+' · ')+labels.leave+' ('+x.leave.length+') · '+choose(x.leave);
+            lines.push(title);
+            if(x.unknown){lines.push('Strength unavailable.');continue}
+            lines.push(labels.off+' · '+choose(x.off)+'\n'+labels.available+' '+x.available+' · '+labels.ot+' '+x.ot);
+            if(hypothetical){
+              const person=names[0]||actor;
+              const after=x.available-Number(!x.off.includes(person)&&!x.leave.includes(person));
+              lines.push(person+' '+t('on leave','leave nele','chhutti le to','chhuti nile','की छुट्टी पर','ছুটি নিলে')+' → '+labels.available+' '+after+' · '+labels.ot+' '+Math.max(0,7-after)+' (+'+(Math.max(0,7-after)-x.ot)+')');
+            }
+          }
+          if(!nextOnly&&(list.length>62||allDays&&list.at(-1)<b))lines.push('First 62 dates shown. Ask for a shorter date range.');
+        }
+      }
+    }
+    if(askQueue){
+      if(state?.status!=='success'||state.name!==actor)return [...lines,'OT status unavailable. Please retry.'].join('\n');
+      const queue=engine.priority(state),pending=state.pending,others=names.filter(n=>n!==actor);
+      const history=state.history.filter(e=>!range||e.date>=range.start&&e.date<=range.end).reverse();
+      const priority=t('Priority','Priority','Priority','Priority','प्राथमिकता','অগ্রাধিকার');
+      const rank=n=>n+' · '+priority+' '+(queue.indexOf(n)+1)+(pending.includes(n)?' · '+labels.pending:'');
+      lines.push(t('Next in queue','Prathama paali','Agli baari','Porer pala','अगली बारी','পরের পালা')+' · '+queue[0]);
+      for(const name of names.length?names:[actor])lines.push(rank(name));
+      if(/\b(queue|list|rotation|all|everyone|sabu|sab|sob|order)\b|सभी|তালিকা/.test(q))lines.push(queue.map((n,i)=>(i+1)+'. '+n+(pending.includes(n)?' · '+labels.pending:'')).join('\n'));
+      if(/\b(after|pare|baad|por)\b/.test(original)){
+        const n=names[0]||actor,following=queue[queue.indexOf(n)+1];
+        lines.push(n+' → '+(following||'End of current queue'));
+      }
+      if(/\b(why|rule|rules|kainki|kahinki|lapse|lapsed|kyun|keno)\b|क्यों|কেন/.test(original)){
+        lines.push(t('When your turn comes, weekly OFF keeps it pending. Leave, a shift change or refusal lapses it.','Paali aasile weekly OFF re pending rahiba. Leave, shift change ba refuse kale lapse heba.','Baari aane par weekly OFF mein pending, chhutti, shift change ya mana karne par lapse.','Pala ele weekly OFF e pending, chhuti, shift change ba na korle lapse.','बारी आने पर साप्ताहिक छुट्टी में बारी बाकी रहती है। छुट्टी, शिफ्ट बदलने या मना करने पर बारी चली जाती है।','পালা এলে সাপ্তাহিক ছুটিতে তা বাকি থাকে। ছুটি, শিফট বদল বা না করলে পালা বাতিল হয়।'));
+      }
+      if(!self&&!others.length||/pending/.test(q))lines.push(labels.pending+' · '+choose(pending));
+      if(others.length){
+        if(/\b(history|lapse|lapsed|completed|count|last|karichi)\b/.test(q))lines.push('Please ask about your own OT history.');
+      }else{
+        const count=type=>history.filter(e=>e.type===type).length;
+        lines.push(actor+' · '+labels.pending+' '+Number(pending.includes(actor))+' (now)');
+        if(!futureOT&&!/\b(queue|rotation)\b/.test(q)){
+          lines.push((range?period(range.start,range.end):'All records')+' · '+labels.completed+' '+count('Completed')+' · '+labels.lapsed+' '+count('Lapsed'));
+          const type=/\blaps(?:e|ed)\b/.test(q)?'Lapsed':/\bcompleted|last ot|last overtime\b/.test(q)?'Completed':'';
+          const events=history.filter(e=>!type||e.type===type);
+          const many=range||/\b(history|details|lapsed|completed|records|list)\b|इतिहास|হিস্ট্রি/.test(q);
+          for(const e of events.slice(0,/\blast ot\b/.test(q)||!many?1:100))lines.push(display(e.date)+' · '+e.type+' · '+e.shift+' · '+e.to+(e.why?' · '+e.why:''));
+          if(!events.length)lines.push(t('No matching OT record.','OT record milila nahin.','OT record nahi mila.','OT record nei.','OT रिकॉर्ड नहीं मिला।','OT রেকর্ড নেই।'));
+          if(many&&events.length>100)lines.push('First 100 events shown. Ask for a shorter date range.');
+        }
+      }
+      if(futureOT||/\b(karibi|kariba|kebe|paali|hoga)\b/.test(original)||/\b(when|next|kebe|kab|kobe|tomorrow|today|kariba|pali|paali|turn|will)\b/.test(q))lines.push(t('Queue order only. The supervisor confirms OT after checking attendance.','Eita queue order. Attendance dekhi supervisor OT confirm karibe.','Attendance dekhkar supervisor OT confirm karenge.','Attendance dekhe supervisor OT confirm korben.','हाज़िरी देखकर सुपरवाइज़र OT की पुष्टि करेंगे।','উপস্থিতি দেখে সুপারভাইজার OT নিশ্চিত করবেন।'));
+    }
+    return lines.join('\n')||null;
+  }
+
+
   async function answer(question,op) {
     const q = lower(question);
     const pos = position(q);
@@ -9948,7 +10125,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     const dutyWords = /\b(report|repeat|repeated|repeats|duty|duties|position|shift|lineup|due|submission|submitted|off day|leave|ot|history|kaama|kam|post|submit)\b/;
     const dateOnly = /^(?:today|tomorrow|yesterday|aaji|aji|kali|gatakali|[0-9./-]+)[?.! ]*$/;
     if (!pos && !dutyWords.test(q) && !dateOnly.test(q)) return help;
-    if (/\bot\b/.test(q)) return 'I cannot verify personal OT from the duty records. Please check with your supervisor.';
+    
     if (!portalData?.security || window.operatorAppLockActive_) return 'Please wait for dashboard sync or sign in again.';
     const disabled = 'This section is disabled by the supervisor.';
     if (/maintenance/i.test(portalData.lineupStatus)) return 'The duty portal is under maintenance.';
@@ -10034,7 +10211,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     input.value = '';
     log.replaceChildren();
     el('bootName').textContent = owner + ' · Personal duty assistant';
-    bubble('Hi ' + owner + '! Ask in English, বাংলা, हिन्दी, Roman Bengali, Roman Hindi or Roman Odia. Try “Repeated duty” or enter a date in DD/MM/YYYY.');
+    bubble('Hi ' + owner + '! Ask in English, বাংলা, हिन्दी, Roman Bengali, Roman Hindi or Roman Odia. Try “Upcoming Leave”, “My OT Status” or a duty date in DD/MM/YYYY.');
     dialog.showModal();
   };
   el('bootClose').onclick = () => dialog.close();
@@ -10054,7 +10231,7 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
   function historyOutcome(reply) {
     if (reply === help) return 'Unanswered';
     if (reply === 'ambiguous' || /DD\/MM\/YYYY|month and year|one date|start date/i.test(reply)) return 'Clarification';
-    if (/disabled|read-only|access is locked|access changed|own duty|testing mode/.test(reply)) return 'Restricted';
+    if (/disabled|read-only|access is locked|access changed|own duty|own OT history|reasons are private|testing mode/.test(reply)) return 'Restricted';
     if (/could not|cannot verify|unavailable|maintenance|dashboard sync|needs the R3 shift|not be verified/i.test(reply)) return 'Unavailable';
     return 'Answered';
   }
@@ -10320,9 +10497,10 @@ body:has(#pageDashboard.active) #pageDashboard { padding-bottom:calc(82px + env(
     bubble(text,true);
     const pending = bubble({hindi:'जाँच हो रही है…',bengali:'দেখছি…',en:'Checking…',hi:'Dekh raha hoon…',bn:'Dekhchhi…',od:'Dekhuchi…'}[lang]);
     try {
-      const reply = ambiguous ? 'ambiguous' : await answer(q,owner);
+      const plan=ambiguous?null:await planningAnswer(q,owner,lang,text);
+      const reply=ambiguous?'ambiguous':plan||await answer(q,owner);
       guard();
-      pending.textContent = romanReply(reply,lang);
+      if(session===id&&owner===user())pending.textContent=plan||romanReply(reply,lang);
       outcome = historyOutcome(reply);
     } catch (error) {
       pending.textContent = romanReply(error.message === unavailable || /^(Duty checking|The duty portal|Operator access)/.test(error.message) ? error.message : unavailable,lang);
@@ -12129,7 +12307,7 @@ let previous=ist();setInterval(()=>{if(page.classList.contains('active')&&auth()
   if(dash)refresh();
   if(page==='pageLeaveEntry')changed()
  }
- window.r3Upcoming={route,refresh,beforeSubmit};
+ window.r3Upcoming={route,refresh,beforeSubmit,day};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  setInterval(()=>{if(!document.hidden&&!dlg.open)refresh()},120000);
  if(active('pageDashboard'))refresh()
