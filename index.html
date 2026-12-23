@@ -1974,6 +1974,11 @@
         <div class="sr-admin-table-wrap" tabindex="0" aria-label="Scrollable Special Rule sheet records"><table class="sr-admin-table"><thead><tr><th>Rule Type</th><th>Operator</th><th>Position</th><th>From Date</th><th>To Date</th><th>Approval / Status</th><th>Validity Status</th></tr></thead><tbody id="srAdminRecordsBody"><tr><td colspan="7" class="sr-admin-empty">Loading records…</td></tr></tbody></table></div>
         <p class="sr-admin-note">Select a record to edit. Scroll inside the table to view all columns and entries.</p>
       </section>
+      <section class="sr-admin-panel" aria-labelledby="srPreviewTitle" style="min-width:0">
+        <div class="sr-admin-panel-head"><h2 id="srPreviewTitle">Preview Sheet</h2><button type="button" class="sr-admin-btn" id="srPreviewRefresh" onclick="refreshRulePreview_()">↻ Refresh</button></div>
+        <div id="srPreviewBoard" style="max-width:760px;margin:auto"></div>
+        <div id="srPreviewStatus" role="status" class="sr-admin-note"></div>
+      </section>
       <div id="srAdminClearModal" class="sr-admin-clear-modal" role="dialog" aria-modal="true" aria-labelledby="srAdminClearTitle" hidden><div class="sr-admin-clear-card"><h2 id="srAdminClearTitle">Confirm clear</h2><p>Are you sure you want to clear your old data?</p><div class="sr-admin-clear-actions"><button class="sr-admin-btn" type="button" onclick="closeAdminSpecialRuleClear_()">No</button><button class="sr-admin-btn danger" id="srAdminConfirmClear" type="button" onclick="confirmAdminSpecialRuleClear_()">Yes, clear data</button></div></div></div>
     </div>
     <div id="pageAdminYearlyLeaveBalance" class="screen-page relay-admin-screen">
@@ -2112,6 +2117,7 @@
     <div id="pageAdminPreview" class="screen-page relay-admin-screen">
       <div class="top-actions-bar"><button class="btn-back" type="button" onclick="showPage('pageAdminPortal')">◀ Admin Portal</button><button id="adminPreviewRefreshBtn" class="admin-preview-refresh" type="button" onclick="loadAdminPreviewSheet_(this)"><span class="spin-icon">⟳</span> Refresh</button></div>
       <section class="admin-preview-panel" aria-label="Preview data"><style>
+#srPreviewBoard .r3PreviewMobile{display:block!important}
 #adminPreviewMessage:empty,.r3PreviewMobile{display:none!important}
 #pageAdminPreview #adminPreviewContent{min-width:0}
 #r3ExportNotice{box-sizing:border-box;width:min(370px,92vw);padding:23px;border:0;border-radius:18px;text-align:center;background:white;color:#123449;box-shadow:0 10px 55px #00182755}
@@ -5949,8 +5955,8 @@ function previewPortraitPng_(rows){
   return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
 }
 
-function renderAdminPreviewSheet_(data) {
-  const content=document.getElementById('adminPreviewContent');
+function renderAdminPreviewSheet_(data, target) {
+  const content=target||document.getElementById('adminPreviewContent');
 
   content.replaceChildren();
   if(!Array.isArray(data.rows)||!data.rows.length){content.textContent='No position rows are available.';return}
@@ -5969,6 +5975,7 @@ function renderAdminPreviewSheet_(data) {
     [label('Available'),cell(s.available),label('Stand By',2),cell(s.standBy,2)],
     ...[['OFF Day',s.offDay],['Leave',s.leave],['Info',s.info]].map(([k,v])=>[label(k),cell(v,5,undefined,undefined,true)])
   ];
+  if(target){target.append(mobilePreviewBoard_(rows));return;}
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   const width=600,scale=3,x=[0,149,310,371,503,552,width];
   const font=i=>'700 '+(i?14.5:16)+'px "Segoe UI",Arial,sans-serif';
@@ -6424,7 +6431,27 @@ function isRegisterReport(view) {
       var select=document.getElementById(id);if(!select)return;var list=Array.isArray(values)?values:[];select.innerHTML=list.map(function(value){return '<option value="'+escapeHtml(value)+'">'+escapeHtml(value)+'</option>';}).join('');
       if(current&&list.indexOf(current)>=0)select.value=current;else if(list.length)select.value=list[0];
     }
-    function loadAdminSpecialRules_(button, callback) { var loadSeq=(window.adminSpecialRuleLoadSeq_||0)+1;window.adminSpecialRuleLoadSeq_=loadSeq;
+    function refreshRulePreview_(){
+      const board=document.getElementById('srPreviewBoard'), status=document.getElementById('srPreviewStatus'), button=document.getElementById('srPreviewRefresh');
+      const seq=board.dataset.request=String(Number(board.dataset.request||0)+1);
+      board.replaceChildren();
+      button.disabled=true;
+      button.setAttribute('aria-busy','true');
+      status.textContent='Loading Preview sheet…';
+      function finish(data){
+        if(seq!==board.dataset.request)return;
+        button.disabled=false;
+        button.removeAttribute('aria-busy');
+        if(!isAshokAdminSession_()){status.textContent='Please sign in again.';return;}
+        if(data?.status!=='success'){status.textContent='Unable to load Preview. Tap Refresh to retry.';return;}
+        renderAdminPreviewSheet_(data,board);
+        status.textContent=data.refreshedAt?'Refreshed: '+data.refreshedAt:'';
+      }
+      if(isAshokAdminSession_())requestAdminDutyRegister_('getAdminPreviewSheet',{},finish);
+      else finish(null);
+    }
+    function loadAdminSpecialRules_(button, callback) {
+      refreshRulePreview_(); var loadSeq=(window.adminSpecialRuleLoadSeq_||0)+1;window.adminSpecialRuleLoadSeq_=loadSeq;
       var refresh=button||document.getElementById('srAdminRefresh'),status=document.getElementById('srAdminLoadStatus'),icon=refresh&&refresh.querySelector('.sr-admin-refresh-icon');
       if(refresh){refresh.disabled=true;refresh.setAttribute('aria-busy','true');}if(icon)icon.classList.add('spinning');if(status)status.textContent='Loading Special Rule records…';
       requestAdminSpecialRule_('getAdminSpecialRules',{},function(result){if(loadSeq!==window.adminSpecialRuleLoadSeq_)return;if(refresh){refresh.disabled=false;refresh.removeAttribute('aria-busy');}if(icon)icon.classList.remove('spinning');if(!result||result.status!=='success'){if(status)status.textContent=(result&&result.message)||'Could not load Special Rule records.';if(typeof callback==='function')callback(result);return;}
