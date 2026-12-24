@@ -4577,10 +4577,11 @@
         requestOperatorDutyTestingMode_(function(res) {
           window.operatorTestingModeCheckInFlight_ = false;
           if (!res || res.status !== 'success') return;
+          if(page.classList.contains('active')&&!res.testingMode&&!res.plantDay&&plantTicket===window.r3Plant?.ticket())window.r3DP.receive(res.dutyPreview);
           if(plantTicket===window.r3Plant?.ticket() && page.classList.contains('active') && 'plantDay' in res && (!res.testingMode||isAshokAdminSession_())&&!window.r3Plant.busy()){
             if(res.plantDay)window.r3Greetings?.plant();
             window.r3Plant.apply(res.plantDay);
-            if(!res.plantDay){window.r3DP?.receive(res.dutyPreview);window.r3Greetings?.receive(res.greeting);}
+            if(!res.plantDay)window.r3Greetings?.receive(res.greeting);
           }
           if (res.testingMode) {
             if (pageActive && !window.operatorTestingModeBlocked_) {
@@ -7985,9 +7986,15 @@ function isRegisterReport(view) {
       const statusId = ++liveStatusGeneration;
       const warm = opening && !query && startupDutyRead && Date.now() - startupDutyRead.started < 20000 ? startupDutyRead : null;
       startupDutyRead = null;
-      const liveStatus = warm ? warm.status : readPositionData('getDutyStatus', query);
+      const liveStatus = warm ? warm.status : opening ? null : readPositionData('getDutyStatus', query);
       const res = await readPositionData('getLatestDuty', query+(opening?'&plantCheck=1&greetUser='+encodeURIComponent(currentUser):''));
-      if (boardId !== liveBoardGeneration || currentUserType() !== currentUser.toLowerCase()) return;
+      if(currentUserType()!==currentUser.toLowerCase())return;
+      if(opening && res?.status==='success' && res.dutyPreview?.active){
+        window.r3DP.receive(res.dutyPreview);
+        window.r3Greetings?.stage(res.greeting);
+        return 'ready';
+      }
+      if (boardId !== liveBoardGeneration)return;
       if (res && res.status === 'app_locked') { forceOperatorToAppLockLogin_(currentUser, res.message); return; }
       if (res && res.status === 'testing_mode') { blockOperatorPositionForTestingMode_(res.message); return; }
       if (res && res.status === 'maintenance') { showMaintenancePage(); return; }
@@ -8009,13 +8016,13 @@ function isRegisterReport(view) {
           showToast("Latest duty updated! ✅");
         }
       }
-      const submission = await liveStatus;
+      const submission = await (liveStatus || readPositionData('getDutyStatus',query));
       if (statusId === liveStatusGeneration && boardId === liveBoardGeneration && currentUserType() === currentUser.toLowerCase()) {
         if (submission && submission.status === 'app_locked') { forceOperatorToAppLockLogin_(currentUser, submission.message); return; }
         if (opening && submission && submission.status === 'testing_mode') { blockOperatorPositionForTestingMode_(submission.message); return; }
         if (opening && submission && submission.status === 'maintenance') { showMaintenancePage(); return; }
         if (opening && (!submission || submission.status !== 'success')) throw Error((submission && submission.message) || 'The live submission request did not complete. Check your connection and try again.');
-        if (opening) {renderPositionBoard(false, false);window.r3DP?.receive(res.dutyPreview);window.r3Greetings?.stage(res.greeting);}
+        if (opening) {renderPositionBoard(false, false);if(!document.getElementById('pagePosition').classList.contains('dpOnly'))window.r3DP?.receive(res.dutyPreview);window.r3Greetings?.stage(res.greeting);}
         handleDutyStatusResponse(submission);
         return 'ready';
       }
@@ -12384,16 +12391,28 @@ const page=document.getElementById('pagePosition'),op=document.createElement('di
 op.id='dpOperator';op.innerHTML='<div class="dpHead"><button type="button" aria-label="Back to Dashboard">←</button>Duty Preview</div><div id="dpBoard"></div>';
 op.querySelector('button').onclick=()=>showPage('pageDashboard');page.prepend(op);
 const board=op.lastElementChild;
-let last='',stamp=0,timer,owner='';
-function reset(){clearTimeout(timer);last='';stamp=0;owner='';page.classList.remove('dpOnly');board.replaceChildren()}
+let last='',stamp=0,timer,owner='',restoring=false,visit=0;
+function reset(){visit++;restoring=false;clearTimeout(timer);last='';stamp=0;owner='';page.classList.remove('dpOnly');board.replaceChildren()}
 function receive(v){
  if(!v||v.now<stamp)return;
  stamp=v.now;owner=currentUserType();clearTimeout(timer);
  const was=page.classList.contains('dpOnly');
+ if(!v.active&&was&&page.classList.contains('active')&&!page.classList.contains('plantOnly')){
+   if(restoring)return;
+   restoring=true;const ticket=visit;
+   board.textContent='Loading current duty…';last='';
+   refreshLatestDutyBoard(true).then(result=>{
+     if(ticket!==visit||last)return;
+     if(result==='ready'){page.classList.remove('dpOnly');board.replaceChildren()}
+     else board.textContent='Retrying current duty…';
+   }).catch(()=>{if(ticket===visit&&!last)board.textContent='Retrying current duty…'})
+     .finally(()=>{if(ticket===visit)restoring=false});
+   return;
+ }
  page.classList.toggle('dpOnly',!!v.active);
  if(!v.active){
  last='';board.replaceChildren();
- if(was&&page.classList.contains('active')&&!page.classList.contains('plantOnly'))refreshLatestDutyBoard().catch(()=>{});
+ 
  return;
  }
  const sig=JSON.stringify(v.board);
@@ -12413,31 +12432,34 @@ const admin=document.getElementById('pageAdminPreview'),panel=admin.querySelecto
 panel.id='dpLive';panel.before(box);
 const root=box.attachShadow({mode:'open'}),$=id=>root.getElementById(id);
 root.innerHTML=`<style>
-:host{display:block;color:#102f42;font:15px/1.42 "Segoe UI",Arial,sans-serif}*{box-sizing:border-box}section{background:white;border:1px solid #c7dddc;border-radius:14px;padding:14px;margin:10px 0}h2{font-size:18px;margin:0}div,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin:9px 0}button,input{font:inherit;font-weight:650;color:inherit;border:1px solid #bbcfd2;border-radius:9px;padding:10px 8px;background:white;cursor:pointer;min-width:0}button:disabled{opacity:.48}button.primary,button[aria-pressed=true]{background:#006d61;color:white;border-color:#006d61}button[role=switch]{min-width:82px;background:#e4ebed}button[role=switch]:before{content:'●';margin-right:6px}button[role=switch][aria-checked=true]{background:#006d61;color:white}label{flex:1 1 170px;font-size:14px;font-weight:bold}input{width:100%;display:block;margin-top:4px}small{font-size:13px;font-weight:bold;color:#416071}#badge{background:#daf5ed;padding:5px 10px;border-radius:20px;color:#00574a}#warn{color:#873b00;background:#fff0cf;padding:9px;border-radius:8px}nav button{flex:auto;font-size:14px}p{margin:8px 0;font-weight:600}#msg{color:#075e57}#msg.err{color:#ae2424}#fboard,.r3PreviewMobile,#check{display:block;width:100%}dialog{width:min(95vw,540px);max-height:90dvh;overflow:auto;border:none;padding:15px;border-radius:15px;color:inherit}dialog::backdrop{background:#061b30aa}[hidden]{display:none!important}#stop{color:#a42121}fieldset{padding:0;border:none;margin:0;min-width:0}
+:host{display:block;color:#102f42;font:15px/1.42 "Segoe UI",Arial,sans-serif}*{box-sizing:border-box}section{background:white;border:1px solid #c7dddc;border-radius:14px;padding:14px;margin:10px 0}h2{font-size:18px;margin:0}div,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin:9px 0}button,input{font:inherit;font-weight:650;color:inherit;border:1px solid #bbcfd2;border-radius:9px;padding:10px 8px;background:white;cursor:pointer;min-width:0}button:disabled{opacity:.48}button.primary,button[aria-pressed=true]{background:#006d61;color:white;border-color:#006d61}button[role=switch]{min-width:82px;background:#e4ebed}button[role=switch]:before{content:'●';margin-right:6px}button[role=switch][aria-checked=true]{background:#006d61;color:white}label{flex:1 1 170px;font-size:14px;font-weight:bold}input{width:100%;display:block;margin-top:4px}small{font-size:13px;font-weight:bold;color:#416071}#badge{background:#daf5ed;padding:5px 10px;border-radius:20px;color:#00574a}#warn{color:#873b00;background:#fff0cf;padding:9px;border-radius:8px}nav button{flex:auto;font-size:14px}p{margin:8px 0;font-weight:600}#msg{color:#075e57}#msg.err{color:#ae2424}#guide{background:#fff2d5;color:#743b00;padding:10px;border-radius:8px;font-size:14px}#badge.off{background:#ffe2df;color:#9b241d}#power[aria-checked=false]{color:#972317;background:#ffe5e0;border-color:#eba69b}#fboard,.r3PreviewMobile,#check{display:block;width:100%}dialog{width:min(95vw,540px);max-height:90dvh;overflow:auto;border:none;padding:15px;border-radius:15px;color:inherit}dialog::backdrop{background:#061b30aa}[hidden]{display:none!important}#stop{color:#a42121}fieldset{padding:0;border:none;margin:0;min-width:0}
 </style>
 <section><div><h2>Duty Preview Control</h2><small id="badge">Loading…</small></div>
 <div><small id="lock"></small><button id="manage">Position Lock ↗</button></div><p id="warn" hidden>Position Lock is OFF. Duty Register changes may affect the current assignment.</p>
-<fieldset id="form" disabled><div><b>Duty Preview</b><button id="power" role="switch" aria-checked="false">OFF</button></div>
+<p id="guide" hidden></p><fieldset id="form" disabled><div><b>Duty Preview</b><button id="power" role="switch" aria-checked="false">OFF</button></div>
 <div><label>Start · IST<input id="start" type="datetime-local"></label><label>End · IST<input id="end" type="datetime-local"></label></div>
 <div><button class="primary" id="save">Save Settings</button><button id="stop">Turn OFF now</button></div>
 <small id="mode"></small>
 <nav><button id="freeze">Freeze</button><button id="update">Update Frozen Preview</button><button id="thaw">Unfreeze</button></nav></fieldset>
-<p role="status" id="msg"></p></section>
+<p role="status" id="msg"></p><button id="verify" disabled>Check operator view</button><p role="status" id="report"></p><div id="sample"></div></section>
 <nav><button id="live">Live Preview</button><button id="snap">Frozen Preview</button></nav>
 <article hidden id="frozen"><small id="when"></small><div id="fboard"></div></article>
 <dialog id="dialog"><h2 id="title"></h2><p id="detail"></p><div id="check"></div><div><button id="cancel">Cancel</button><button class="primary" id="ok">Confirm</button></div></dialog>`;
 let state=null,busy=false,offset=0,dirty=false,epoch=0;
 const msg=(s,err=false)=>{$('msg').className=err?'err':'';$('msg').textContent=s};
 function tab(f){panel.hidden=f;$('frozen').hidden=!f;$('live').setAttribute('aria-pressed',!f);$('snap').setAttribute('aria-pressed',f)}
-function toggle(on){$('power').setAttribute('aria-checked',on);$('power').textContent=on?'ON':'OFF'}
+function toggle(on){$('power').setAttribute('aria-checked',on);$('power').textContent=on?'ON · Turn off':'OFF · Turn on';
+ $('guide').hidden=on;
+ $('guide').textContent='Duty Preview is OFF. Dates alone will not show it. Turn it ON and save settings. Position Lock works separately.'}
 const enabled=()=>$('power').getAttribute('aria-checked')==='true';
 function status(){
  if(!state)return;
+ $('badge').classList.toggle('off',!state.on);
  const t=new Date(Date.now()+offset+19800000).toISOString().slice(0,16);
  $('badge').textContent=!state.on?'Off':t<state.start?'Scheduled':t>=state.end?'Ended':'Active';
 }
 function sync(r,fill){
- state=r.state;offset=r.now-Date.now();status();
+ state=r.state;offset=r.now-Date.now();status();$('verify').disabled=false;$('report').textContent='';$('sample').replaceChildren();
  $('lock').textContent='Position Lock · '+(r.locked?'ON':'OFF')+'  (independent)';
  $('warn').hidden=r.locked;
  if(fill){toggle(state.on);$('start').value=state.start;$('end').value=state.end;dirty=false}
@@ -12447,11 +12469,28 @@ function sync(r,fill){
  $('fboard').replaceChildren();if(state.snapshot)renderAdminPreviewSheet_(state.snapshot,$('fboard'));
 }
 function ask(title,detail,b,fn){
- $('title').textContent=title;$('detail').textContent=detail;$('check').replaceChildren();
+ $('ok').textContent='Confirm';$('title').textContent=title;$('detail').textContent=detail;$('check').replaceChildren();
  if(b)renderAdminPreviewSheet_(b,$('check'));
  $('ok').onclick=()=>{$('dialog').close();fn()};$('dialog').showModal();$('dialog').scrollTop=0;
 }
 $('cancel').onclick=()=>$('dialog').close();
+$('verify').onclick=async()=>{
+ const id=epoch;
+ $('verify').disabled=true;$('report').textContent='Checking saved settings…';$('sample').replaceChildren();
+ const r=await readPositionData('getOperatorDutyTestingMode','&greetUser='+encodeURIComponent(currentUserType()));
+ if(epoch!==id||!isAshokAdminSession_())return;
+ $('verify').disabled=false;
+ let text;
+ if(!r||r.status!=='success')text=r?.message||'Connection failed. Retry.';
+ else if(r.testingMode)text='Testing Mode blocks operator access.';
+ else if(r.plantDay)text='Plant Day is currently displayed.';
+ else if(!r.dutyPreview)text='Check the Apps Script deployment. Operator preview response missing.';
+ else if(r.dutyPreview.active){
+   text=r.dutyPreview.board?'Operator preview is active.':'Preview unavailable. Check the Preview sheet.';
+   if(r.dutyPreview.board)renderAdminPreviewSheet_(r.dutyPreview.board,$('sample'));
+ }else text='Normal duty · '+$('badge').textContent+' · '+new Date(r.dutyPreview.now).toLocaleString('en-GB',{timeZone:'Asia/Kolkata'})+' IST';
+ $('report').textContent=(dirty?'Unsaved edits. ':'')+text;
+};
 function send(action,data={}){
  if(busy||!isAshokAdminSession_())return;
  const token=++epoch;busy=true;$('form').disabled=true;msg(action==='inspect'||action==='read'?'Loading…':'Saving…');
@@ -12464,7 +12503,7 @@ function send(action,data={}){
  msg(dirty?'Unsaved schedule changes.':'');
  ask(state.frozen?'Update Frozen Preview?':'Freeze Duty Preview?',(state.frozen?'Replace '+state.snapshot.dateBanner+' with the sheet below?':'Save this exact sheet for operators?'),r.board,()=>send('capture',{board:r.board}));return}
  sync(r,['save','read','off'].includes(action));$('form').disabled=false;
- msg(dirty?'Preview mode saved. Schedule changes are still unsaved.':action==='read'?'':action==='off'?'Duty Preview switched off.':'Saved successfully.');
+ msg(dirty?'Preview mode saved. Schedule changes are still unsaved.':action==='read'?'':action==='off'||action==='save'&&!state.on?'Duty Preview switched off.':action==='save'?'Duty Preview saved · '+$('badge').textContent:'Saved successfully.');
  if(action==='capture')tab(true);if(action==='unfreeze'){tab(false);loadAdminPreviewSheet_()}
  });
 }
@@ -12473,8 +12512,12 @@ function mark(){dirty=true;msg('Unsaved changes. Tap Save Settings to apply.')}
 $('power').onclick=()=>{toggle(!enabled());mark()};$('start').oninput=$('end').oninput=mark;
 $('save').onclick=()=>{
  if(!enabled()&&state.on&&(!$('start').value||!$('end').value))return send('off');
- let start=$('start').value,end=$('end').value;
+ let start=$('start').value,end=$('end').value; if(end&&(!state.on||enabled())&&end<=new Date(Date.now()+offset+19800000).toISOString().slice(0,16))return msg('End time has passed. Select a later time in IST.',true);
  if((enabled()||start||end)&&(!start||!end||end<=start))return msg('Choose an end after the start.',true);
+ if(!enabled()&&start&&end&&!state.on){
+ ask('Duty Preview is OFF','Turn it ON and save this schedule? Operators will see the preview only during the selected time (IST).',null,()=>{toggle(true);mark();send('save',{on:true,start,end})});
+ $('ok').textContent='Turn ON & Save';return;
+ }
  send('save',{on:enabled(),start,end})
 };
 $('stop').onclick=()=>send('off');
@@ -12485,7 +12528,7 @@ setInterval(()=>{if(admin.classList.contains('active'))status()},1000);
 window.r3DP={receive,reset,route(id){
  if(id!=='pagePosition'||owner!==currentUserType())reset();
  if(id==='pageAdminPreview'){tab(false);if(!state)send('read')}
- else{epoch++;busy=false;state=null;dirty=false;$('form').disabled=true;if($('dialog').open)$('dialog').close();$('fboard').replaceChildren()}
+ else{epoch++;$('report').textContent='';$('sample').replaceChildren();$('verify').disabled=true;busy=false;state=null;dirty=false;$('form').disabled=true;if($('dialog').open)$('dialog').close();$('fboard').replaceChildren()}
 },refresh(){if(!busy){tab(false);send('read')}}};
 })();
 </script>
