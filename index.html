@@ -12593,8 +12593,25 @@ function accept(s){
 }
 try{accept(JSON.parse(localStorage.getItem(cacheKey)))}catch(e){}
 window.addEventListener('storage',e=>{if(e.key===cacheKey&&e.newValue)try{accept(JSON.parse(e.newValue))}catch(_){}});
+function festivalMinute_(now){return new Date(now+19800000).toISOString().slice(0,16)}
+function festivalPhase_(s,now){
+ if(s.auto)return 'Auto';
+ if(!s.timed)return 'Manual';
+ if(!s.start||!s.end||s.end<=s.start)return 'Incomplete';
+ const value=festivalMinute_(now);
+ return value<s.start?'Scheduled':value<=s.end?'Active':s.backAuto?'Returned to Auto':'Ended';
+}
+function festivalValidate_(s,now){
+ if(s.auto||!s.timed)return '';
+ const valid=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)&&isFinite(Date.parse(v+'Z'))&&new Date(v+'Z').toISOString().slice(0,16)===v;
+ if(!valid(s.start)||!valid(s.end))return 'Select both start and end times in IST.';
+ if(s.end<=s.start)return 'End must be later than start.';
+ if(s.end<festivalMinute_(now))return 'The end time has passed. Choose a later time.';
+ return '';
+}
 function resolved(s,n){
- const f=s.auto?dateInfo().f:s.theme;
+ const phase=festivalPhase_(s,Date.now());
+ const f=phase==='Manual'||phase==='Active'?s.theme:phase==='Ended'||phase==='Incomplete'?-1:dateInfo().f;
  return s.enabled&&s[n?'position':'sync']&&s[keys[f]]?f:-1;
 }
 
@@ -12708,9 +12725,14 @@ function row(k,name,line){return '<label><span>'+name+'<small>'+line+'</small></
 ui.innerHTML=`<style>
 :host{font:16px/1.4 "Segoe UI",sans-serif;color:#102f42}*{box-sizing:border-box}main{max-width:800px;margin:auto;width:100%}header,section{padding:16px;border-radius:15px;border:1px solid #cadbd9;margin-bottom:12px;background:white}
 header{background:linear-gradient(115deg,#0e2941,#095554);color:white}h1,h2,p{margin:0}h1{font-size:23px;margin:12px 0 4px}h2{font-size:18px;margin-bottom:8px}small{display:block;font-weight:500;color:#526d78;font-size:14px}label,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700}label{padding:12px 0;border-bottom:1px solid #deebe9}label:last-child{border:none}button,select{font:inherit;color:#173649;font-weight:700;background:#fff;border:1px solid #b9cece;cursor:pointer;padding:10px;border-radius:9px}select{width:100%;margin:7px 0}input{flex:none;appearance:none;width:52px;height:29px;border-radius:22px;background:radial-gradient(circle at 15px,#fff 10px,transparent 11px) #718390;cursor:pointer;margin:0}input:checked{background:radial-gradient(circle at 37px,#fff 10px,transparent 11px) #00786a}fieldset{border:none;margin:0;padding:0;min-width:0}button:disabled,fieldset:disabled{opacity:.58}nav button{font-size:14px}#save{background:#006c5f;color:white;width:100%;padding:13px}#msg{font-weight:700;padding:10px 0}#summary{font-size:14px;color:#ffe295;white-space:pre-line}#test button{flex:1;background:#153a4d;color:white}#manual[hidden]{display:none}#warn{color:#9a4104;font-weight:bold}#msg.err{color:#a01929}#msg.busy:before{content:'';display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:8px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#modes{margin:14px 0}#modes button{flex:1}#modes button[aria-pressed=true]{background:#006d61;color:white;border-color:#006d61}.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}.times label{display:block;border:0}.times input{display:block;appearance:auto;background:white;height:46px;margin-top:6px;width:100%;min-width:0;border:1px solid #b9cece;border-radius:8px;color:#103345;font:600 15px system-ui;padding:5px}#window{padding:8px;background:#eff9f6;border-radius:10px}#phase{color:#006154;font-weight:700;padding-top:8px}#manual[hidden],#auto[hidden],#window[hidden]{display:none!important}
 </style><main><header><nav><button id="back">← Admin Portal</button><button id="refresh">↻ Refresh</button></nav><h1>Festival Loading Control</h1><p id="summary">Loading saved settings…</p></header>
-<fieldset id="form" disabled><section>${row('enabled','Festival animations','Turn off to use normal loading everywhere.')}${row('auto','Automatic date mode','Uses Indian Standard Time (IST) every year.')}
-<div id="manual" hidden><strong>Manual theme</strong><select id="theme" aria-label="Manual theme"><option>Christmas</option><option>New Year Countdown</option><option>Happy New Year</option></select><small>Applies on all dates until Auto is enabled.</small></div>
+<fieldset id="form" disabled><section>${row('enabled','Festival animations','Turn off to use normal loading everywhere.')}<input type="checkbox" id="auto" hidden><nav id="modes" aria-label="Loading mode"><button id="automatic">Auto</button><button id="manualMode">Manual</button></nav><small id="autoHelp">Repeats every year in IST. Other days use normal loading.</small>
+<div id="manual" hidden><strong>Manual theme</strong><select id="theme" aria-label="Manual theme"><option>Christmas</option><option>New Year Countdown</option><option>Happy New Year</option></select>${row('timed','Set date and time','Leave off to keep this theme until you change it.')}
+<div id="window"><div class="times"><label>Start · IST<input type="datetime-local" id="start"></label><label>End · IST<input type="datetime-local" id="end"></label></div>
+<small>Auto runs before the start. The selected end minute is included.</small>
+${row('backAuto','Return to Auto','When off, normal loading resumes after the end.')}
+<p id="phase"></p></div></div>
 <p id="warn"></p></section>
 <section><h2>Festival dates</h2>${keys.map((k,i)=>row(k,labels[i],['25 December','31 December','1 January'][i])).join('')}</section>
 <section><h2>Loading screens</h2>${row('sync','Data Sync','Portal startup and dashboard refresh')}${row('position','Check Position & Confirm Duty','Opening or refreshing the duty page')}</section>
@@ -12731,28 +12753,46 @@ function test(n){
 }
 el('ds').onclick=()=>test(false);el('cp').onclick=()=>test(true);
 const flags=['enabled','auto',...keys,'sync','position'];
-function draft(){const s={version,theme:el('theme').selectedIndex};flags.forEach(k=>s[k]=el(k).checked);return s}
+let dirty=false;
+function draft(){const s={version,theme:el('theme').selectedIndex,timed:!el('auto').checked&&el('timed').checked,backAuto:el('backAuto').checked,start:el('start').value,end:el('end').value};flags.forEach(k=>s[k]=el(k).checked);return s}
 function update(){
  const s=draft(),desc=n=>labels[resolved(s,n)]||'Normal spinner';
  el('manual').hidden=s.auto;
+ el('autoHelp').hidden=!s.auto;el('window').hidden=!s.timed;
+ el('automatic').setAttribute('aria-pressed',String(s.auto));el('manualMode').setAttribute('aria-pressed',String(!s.auto));
+ const phase=festivalPhase_(s,Date.now());
+ el('phase').textContent=phase==='Incomplete'?'Choose a valid time range.':phase+' · IST';
  el('warn').textContent=s.enabled&&!s.auto&&!s[keys[s.theme]]?'This theme is switched off. Normal loading will be used.':'';
- el('summary').textContent=(s.auto?'Automatic · IST':'Manual mode')+'\nData Sync · '+desc(false)+'\nCheck Position · '+desc(true);
+ el('summary').textContent=(dirty?'Unsaved · ':'')+phase+' · IST'+'\nData Sync · '+desc(false)+'\nCheck Position · '+desc(true);
 }
 function status(msg,err=false){el('msg').textContent=msg;el('msg').className=busy?'busy':err?'err':''}
-el('form').onchange=e=>{if(e.target===el('demo'))return;if(e.target===el('theme')||e.target===el('auto'))el('demo').selectedIndex=el('theme').selectedIndex;update();status('Unsaved changes. Tap Save Settings to apply.')};
+function setMode(auto){el('auto').checked=auto;el('auto').dispatchEvent(new Event('change',{bubbles:true}))}
+el('automatic').onclick=()=>setMode(true);el('manualMode').onclick=()=>setMode(false);
+el('form').onchange=e=>{if(e.target===el('demo'))return;dirty=true;if(e.target===el('theme')||e.target===el('auto'))el('demo').selectedIndex=el('theme').selectedIndex;update();status('Unsaved changes. Tap Save Settings to apply.')};
 function request(op){
  if(!auth()||busy)return;
  const seq=++sequence,save=op==='save';
+ const d=draft(),issue=festivalValidate_(d,Date.now());
+ if(save&&issue&&!(!d.backAuto&&config.timed&&d.start===config.start&&d.end===config.end)){status(issue,true);return}
  busy=true;el('form').disabled=el('refresh').disabled=true;el('save').textContent=save?'Saving…':'Save Settings';status(save?'Saving settings…':'Loading settings…');
  postSougataLetterRequest_('r3FestivalAdmin',{op,adminName:'Ashok',authToken:sessionStorage.getItem(ASHOK_AUTH_TOKEN_KEY),payload:JSON.stringify(draft())},r=>{
  if(r?.status==='success')accept(r.settings);
  if(sequence!==seq||!auth())return;
  busy=false;el('save').textContent='Save Settings';el('refresh').disabled=false;
  if(r?.status!=='success'||!r.settings){el('form').disabled=!save;status(r?.message||'Could not load settings. Check Apps Script deployment and refresh.',true);return}
+ dirty=false;el('timed').checked=!!config.timed;el('backAuto').checked=config.backAuto!==false;
+ el('start').value=config.start||'';el('end').value=config.end||'';
  version=config.version;flags.forEach(k=>el(k).checked=config[k]);el('theme').selectedIndex=config.theme;el('demo').selectedIndex=config.auto?Math.max(0,dateInfo().f):config.theme;el('form').disabled=false;
  update();status(save?'Settings saved. Operators receive changes on their next app sync.':'');
  });
 }
+setInterval(()=>{
+ if(!page.classList.contains('active')||busy||el('form').disabled)return;
+ if(!dirty&&festivalPhase_(draft(),Date.now())==='Returned to Auto'){
+ el('auto').checked=true;el('timed').checked=false;el('start').value=el('end').value='';status('Schedule finished. Auto mode resumed.');
+ }
+ update()
+},1000);
 el('save').onclick=()=>request('save');el('refresh').onclick=()=>request('read');el('back').onclick=()=>showPage('pageAdminPortal');
 function route(id){
  close();sequence++;busy=false;
